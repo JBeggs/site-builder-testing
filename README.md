@@ -1,1 +1,108 @@
 # site-builder-testing
+
+**Blank QA clone** of [site-builder-new](https://github.com/JBeggs/site-builder-new) `main` — same app, **no** committed `site-config.json` or tenant artifacts. Use this repo to test onboarding and storefront flows from scratch. See [LESSONS.md](./LESSONS.md).
+
+Self-updating company website on **Next.js App Router + TypeScript + Tailwind**, deployed on a **single Vercel project** linked to this repo’s `main` branch. The app **never** creates Vercel projects or new GitHub repositories—it only commits to `GITHUB_REPO`.
+
+## Modes
+
+| Mode | When | Home page |
+|------|------|-----------|
+| **Onboarding** | No `site-config.json`, or `"configured": false` | AI chat wizard (summary panel, review, launch) |
+| **Site** | Valid `site-config.json` with `"configured": true` | Public storefront (home, shop, cart/checkout, about, contact, blog) |
+
+Owners can sign in at `/owner` for the **AI chat editor** (preview → Apply → API + GitHub publish) or the full setup wizard.
+
+### Free AI setup (Google Gemini)
+
+1. Create an API key in [Google AI Studio](https://aistudio.google.com/apikey) (free tier quotas apply).
+2. Set on Vercel:
+
+```bash
+AI_API_KEY=your_gemini_key
+AI_BASE_URL=https://generativelanguage.googleapis.com/v1beta/openai/
+AI_MODEL=gemini-2.0-flash
+```
+
+Without `AI_API_KEY`, onboarding uses a **scripted** flow in English, Afrikaans, and isiZulu (other chat languages need the key). The owner editor uses form-like commands in that case.
+
+### Theme (light / dark)
+
+The app follows `prefers-color-scheme` by default (light when unknown). Owners and visitors can override with the header theme toggle (System / Light / Dark), stored in `localStorage` as `sitebuilder-theme`.
+
+### Onboarding language & voice
+
+- First step: pick chat language (quick replies). Review labels follow the language where static translations exist.
+- **Stored** company/product/copy data stays **English** (AI translates answers server-side).
+- Optional `preferredLanguage` / `preferredLanguageLabel` in `site-config.json` for a note on the storefront/blog.
+- Mic button uses the browser **Web Speech API** (Chrome/Edge); optional speak-reply via `speechSynthesis`.
+
+## Vercel environment variables
+
+Set these on the **one** Vercel project Jody links to this repo:
+
+| Variable | Required | Description |
+|----------|----------|-------------|
+| `NEXT_PUBLIC_API_URL` | Yes | `https://3pillars.pythonanywhere.com/api` |
+| `GITHUB_TOKEN` | Yes (prod) | PAT with **Contents: Read and write** on `JBeggs/site-builder-testing` only |
+| `GITHUB_REPO` | Yes | `JBeggs/site-builder-testing` |
+| `AI_API_KEY` | No | OpenAI-compatible key for onboarding chat, bilingual translation (UI language → English storage), and `/owner` AI editor |
+| `AI_BASE_URL` | No | Default `https://api.openai.com/v1`. **Free tier:** Google Gemini OpenAI-compatible endpoint: `https://generativelanguage.googleapis.com/v1beta/openai/` |
+| `AI_MODEL` | No | Default `gemini-2.0-flash` (works with Gemini endpoint above). OpenAI example: `gpt-4o-mini` |
+| `ONBOARDING_SECRET` | No | If set, first-time `/api/onboarding/confirm` requires header `X-Onboarding-Secret` |
+| `SITE_BUILDER_REGISTRATION_SECRET` | No (recommended prod) | Server-only; sent as `X-Site-Builder-Secret` on register. Must match `SITE_BUILDER_REGISTRATION_SECRET` on the 3pillars backend for auto-approve + email verify |
+| `MOCK_API` | No | `true` — mock 3pillars backend (local QA) |
+| `NEXT_PUBLIC_MOCK_API` | No | `true` — mock public product lists in the browser |
+| `NEXT_PUBLIC_SITE_URL` | Yes (commerce) | Canonical URL for sitemap, PayFast return URLs |
+| `PAYFAST_*` | No | Server-only PayFast redirect + ITN signature check |
+| `RESEND_API_KEY` | No | Optional contact lead email (free tier) |
+| `NEXT_PUBLIC_GA_ID` | No | Google Analytics |
+| `BREVO_*` / `MAILCHIMP_*` | No | Newsletter providers (owner picks in `/owner`) |
+
+**GitHub token scopes:** classic PAT needs `repo` (or fine-grained: **Contents** read/write on this repository). Do **not** grant Vercel API tokens to this app.
+
+## Local development
+
+```bash
+cp .env.example .env.local
+npm install
+npm run dev
+```
+
+## QA screenshots (mock API)
+
+```bash
+MOCK_API=true NEXT_PUBLIC_MOCK_API=true npm run dev
+# separate terminal:
+node scripts/onboarding-screenshots.mjs
+node scripts/commerce-screenshots.mjs
+```
+
+Commerce, SEO, and owner panels are documented in [`docs/BACKEND_COMMERCE.md`](docs/BACKEND_COMMERCE.md) (what the 3pillars backend already exposes vs gaps).
+
+### AI allowances & credits
+
+Plans and credit pack prices are configured in [`src/config/ai-allowances.ts`](src/config/ai-allowances.ts). When `AI_API_KEY` is set, owner **generate** (Gemini) and **apply** actions and onboarding AI turns count against the company’s monthly allowance; credits are consumed after monthly quota. Usage is stored server-side in `data/ai-usage.json` until 3pillars company fields ship.
+
+```bash
+node scripts/ai-usage-screenshots.mjs
+```
+
+Screenshots are written to `/opt/cursor/artifacts/` when run on Cloud Agent.
+
+## Publish flow
+
+1. Chat fills typed onboarding state (`/api/onboarding/chat` — AI or scripted fallback). Answers sync to `onboarding-draft.json` (disk/repo) and company fields when authenticated; resume via `GET /api/onboarding/progress`.
+2. **Launch** calls `/api/onboarding/confirm`: register/login → PATCH company → media → category + products → commit `site-config.json` (+ `content/about.md`) via branch → merge to `main`.
+3. Vercel auto-deploys; UI polls `/api/site-version?version=…` until live.
+
+## Security
+
+- Secrets stay server-side.
+- Confirm/publish allowed when the site is unconfigured, for authenticated owner (matching `companyId`), or with `ONBOARDING_SECRET`.
+- Config is Zod-validated before commit.
+
+## Scripts
+
+- `npm run build` / `npm run lint`
+- `node scripts/onboarding-screenshots.mjs`

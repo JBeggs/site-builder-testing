@@ -1,0 +1,41 @@
+{
+  "name": "site-builder-testing",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint",
+    "check:publish-auth": "node scripts/publish-auth-check.mjs",
+    "check:github-publish": "node scripts/github-publish-check.mjs",
+    "check:vercel-context": "node scripts/vercel-context-check.mjs",
+    "test:ai-usage": "npx tsx --test src/lib/server/ai-usage-backend.test.ts",
+    "test:normalize-api": "npx tsx --test src/lib/server/normalize-api-list.test.ts",
+    "test:storefront-template": "npx tsx --test src/lib/storefront/storefront-template.test.ts",
+    "test:storefront-api": "npx tsx --test src/lib/server/storefront-public-api.test.ts"
+  },
+  "dependencies": {
+    "@hookform/resolvers": "^5.2.0",
+    "clsx": "^2.1.1",
+    "date-fns": "^4.1.0",
+    "lucide-react": "^0.532.0",
+    "next": "16.5.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "react-hook-form": "^7.61.1",
+    "tailwind-merge": "^3.3.1",
+    "zod": "^4.0.0"
+  },
+  "devDependencies": {
+    "@tailwindcss/turbopack": "4.3.3",
+    "@types/node": "^20",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "eslint": "^10",
+    "eslint-config-next": "16.5.0",
+    "playwright": "^1.65.2",
+    "tailwindcss": "4.3.3",
+    "typescript": "^5"
+  }
+}

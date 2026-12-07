@@ -1,0 +1,297 @@
+import { mockApiEnabled, mockBackend } from './mock-backend';
+import { BackendApiError, parseBackendErrorResponse } from './backend-api-error';
+
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'https://3pillars.pythonanywhere.com/api';
+
+/** Server-only: must match 3pillars SITE_BUILDER_REGISTRATION_SECRET for auto-approve register. */
+export function siteBuilderRegistrationHeaders(): Record<string, string> {
+  const secret = process.env.SITE_BUILDER_REGISTRATION_SECRET;
+  if (!secret) return {};
+  return { 'X-Site-Builder-Secret': secret };
+}
+
+function unwrap<T>(payload: unknown): T {
+  if (payload && typeof payload === 'object' && 'data' in payload) {
+    return (payload as { data: T }).data;
+  }
+  return payload as T;
+}
+
+async function apiFetch<T>(
+  path: string,
+  init: RequestInit & { accessToken?: string; companyId?: string } = {}
+): Promise<T> {
+  const headers: Record<string, string> = {
+    'Content-Type': 'application/json',
+    ...(init.headers as Record<string, string>),
+  };
+  if (init.accessToken) headers.Authorization = `Bearer ${init.accessToken}`;
+  if (init.companyId) headers['X-Company-Id'] = init.companyId;
+
+  const res = await fetch(`${API_BASE_URL}${path}`, { ...init, headers });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw parseBackendErrorResponse(res.status, data);
+  }
+  return unwrap<T>(data);
+}
+
+export type ServerRegisterInput = {
+  email: string;
+  password: string;
+  firstName?: string;
+  lastName?: string;
+  companyName: string;
+  companyEmail?: string;
+};
+
+export type ServerRegisterResult = {
+  message: string;
+  user: { id: number; email: string; is_owner?: boolean };
+  company: { id: string; slug: string; name: string; email: string };
+  access?: string;
+  refresh?: string;
+  email_verification_required?: boolean;
+  pending_approval?: boolean;
+};
+
+export async function serverRegister(input: ServerRegisterInput): Promise<ServerRegisterResult> {
+  if (mockApiEnabled()) {
+    return (await mockBackend.register({ email: input.email })) as ServerRegisterResult;
+  }
+  const username = input.email.split('@')[0].replace(/[^a-zA-Z0-9_]/g, '_').slice(0, 120);
+  return apiFetch<ServerRegisterResult>('/auth/register/', {
+    method: 'POST',
+    headers: siteBuilderRegistrationHeaders(),
+    body: JSON.stringify({
+      username: username || `user_${Date.now()}`,
+      email: input.email,
+      password: input.password,
+      password_confirm: input.password,
+      first_name: input.firstName || '',
+      last_name: input.lastName || '',
+      company_name: input.companyName,
+      company_email: input.companyEmail || input.email,
+    }),
+  });
+}
+
+export async function serverCheckRegistrationEmail(email: string): Promise<{
+  registered: boolean;
+  status: string;
+}> {
+  if (mockApiEnabled()) return mockBackend.checkRegistrationEmail(email);
+  const data = await apiFetch<{ status?: string; exists?: boolean }>(
+    '/auth/check-registration-email/',
+    {
+      method: 'POST',
+      body: JSON.stringify({ email }),
+    }
+  );
+  const status = data.status || (data.exists ? 'existing' : 'available');
+  const registered = data.exists === true || status !== 'available';
+  return { registered, status };
+}
+
+export async function serverLogin(email: string, password: string) {
+  if (mockApiEnabled()) return mockBackend.login(email);
+  return apiFetch<{
+    access: string;
+    refresh: string;
+    company?: { id: string; slug: string };
+  }>('/auth/login/', {
+    method: 'POST',
+    body: JSON.stringify({ email, password }),
+  });
+}
+
+export async function serverPatchCompany(
+  accessToken: string,
+  companyId: string,
+  patch: Record<string, unknown>
+) {
+  if (mockApiEnabled()) return mockBackend.patchCompany(patch);
+  return apiFetch(`/v1/companies/${companyId}/`, {
+    method: 'PATCH',
+    accessToken,
+    companyId,
+    body: JSON.stringify(patch),
+  });
+}
+
+export async function serverUploadMedia(
+  accessToken: string,
+  companyId: string,
+  fileBytes: Buffer,
+  filename: string,
+  mimeType: string
+) {
+  if (mockApiEnabled()) {
+    return {
+      id: 'mock-media-id',
+      file_url: `https://placehold.co/400x400/png?text=${encodeURIComponent(filename)}`,
+    };
+  }
+  const form = new FormData();
+  const blob = new Blob([new Uint8Array(fileBytes)], { type: mimeType });
+  form.append('file', blob, filename);
+  form.append('media_type', mimeType.startsWith('image/') ? 'image' : 'document');
+
+  const res = await fetch(`${API_BASE_URL}/news/media/`, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${accessToken}`,
+      'X-Company-Id': companyId,
+    },
+    body: form,
+  });
+  const data = await res.json();
+  if (!res.ok) {
+    throw parseBackendErrorResponse(res.status, data);
+  }
+  return data as { id: string; file_url: string };
+}
+
+export async function serverListCategories(accessToken: string, companyId: string) {
+  if (mockApiEnabled()) return mockBackend.publicCategories('demo-bakery');
+  const payload = await apiFetch<unknown>('/v1/categories/', { accessToken, companyId });
+  if (Array.isArray(payload)) return payload as { id: string; slug: string; name: string }[];
+  if (payload && typeof payload === 'object') {
+    const obj = payload as { results?: { id: string; slug: string; name: string }[] };
+    return obj.results || [];
+  }
+  return [];
+}
+
+export async function serverCreateCategory(
+  accessToken: string,
+  companyId: string,
+  name: string
+) {
+  if (mockApiEnabled()) return mockBackend.createCategory(name);
+  return apiFetch<{ id: string; slug: string; name: string }>('/v1/categories/', {
+    method: 'POST',
+    accessToken,
+    companyId,
+    body: JSON.stringify({ name, description: `${name} products` }),
+  });
+}
+
+export async function serverCreateProduct(
+  accessToken: string,
+  companyId: string,
+  payload: {
+    name: string;
+    description: string;
+    price: string;
+    image: string;
+    category: string;
+  }
+) {
+  if (mockApiEnabled()) return mockBackend.createProduct(payload);
+  return apiFetch<{ id: string; slug: string }>('/v1/products/', {
+    method: 'POST',
+    accessToken,
+    companyId,
+    body: JSON.stringify({
+      ...payload,
+      status: 'active',
+      in_stock: true,
+    }),
+  });
+}
+
+export async function serverGetCompany(
+  accessToken: string,
+  companyId: string
+) {
+  if (mockApiEnabled()) return mockBackend.getCompany();
+  return apiFetch<{
+    id: string;
+    slug: string;
+    name: string;
+    email: string;
+    phone?: string;
+    description?: string;
+    brand_color?: string;
+    logo_url?: string;
+    address_street?: string;
+    address_city?: string;
+    address_country?: string;
+  }>('/v1/companies/me/', { accessToken, companyId });
+}
+
+export async function serverPatchProduct(
+  accessToken: string,
+  companyId: string,
+  productId: string,
+  patch: Partial<{ name: string; description: string; price: string }>
+) {
+  if (mockApiEnabled()) return mockBackend.patchProduct(productId, patch);
+  return apiFetch(`/v1/products/${productId}/`, {
+    method: 'PATCH',
+    accessToken,
+    companyId,
+    body: JSON.stringify(patch),
+  });
+}
+
+export async function serverListNewsCategories(accessToken: string, companyId: string) {
+  if (mockApiEnabled()) return [{ id: 'news-cat-1', slug: 'news', name: 'News' }];
+  const payload = await apiFetch<unknown>('/news/categories/', { accessToken, companyId });
+  if (Array.isArray(payload)) return payload as { id: string; slug: string; name: string }[];
+  if (payload && typeof payload === 'object' && 'results' in payload) {
+    return (payload as { results: { id: string }[] }).results;
+  }
+  return [];
+}
+
+export async function serverCreateArticle(
+  accessToken: string,
+  companyId: string,
+  body: {
+    title: string;
+    content: string;
+    excerpt?: string;
+    status: 'draft' | 'published';
+    category_id?: string;
+  }
+) {
+  if (mockApiEnabled()) return mockBackend.createArticle(body);
+  return apiFetch('/news/articles/', {
+    method: 'POST',
+    accessToken,
+    companyId,
+    body: JSON.stringify({
+      title: body.title,
+      content: body.content,
+      excerpt: body.excerpt,
+      status: body.status,
+      category_id: body.category_id,
+    }),
+  });
+}
+
+export async function serverListPublishedArticles(companyId: string) {
+  if (mockApiEnabled()) return mockBackend.listArticles();
+  const { normalizeApiList } = await import('./normalize-api-list');
+  try {
+    const res = await fetch(
+      `${API_BASE_URL}/news/articles/?status=published`,
+      { headers: { 'X-Company-Id': companyId }, next: { revalidate: 3600 } }
+    );
+    if (!res.ok) return [];
+    const data: unknown = await res.json().catch(() => null);
+    return normalizeApiList<{
+    id: string;
+    slug: string;
+    title: string;
+    excerpt?: string;
+    published_at?: string;
+    }>(data);
+  } catch {
+    return [];
+  }
+}
+
+export { BackendApiError };

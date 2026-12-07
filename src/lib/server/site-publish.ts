@@ -1,0 +1,190 @@
+import { buildSiteConfig } from '@/lib/site-config';
+import type { OnboardingState } from '@/lib/onboarding/types';
+import {
+  isGithubRepoConfigured,
+  mockPublishFiles,
+  publishFilesToMainRepo,
+} from './github-single-repo';
+import {
+  serverCreateProduct,
+  serverGetCompany,
+  serverPatchCompany,
+  serverUploadMedia,
+} from './backend-server';
+import type { PublishStep } from '@/lib/publish-types';
+import { parseSiteConfig } from '@/lib/site-config-schema';
+import { loadSiteConfigFromDisk } from './load-site-config';
+import { authenticateOnboardingOwner, ensureShopCategory } from './onboarding-auth';
+import { BackendApiError } from './backend-api-error';
+
+function dataUrlToBuffer(dataUrl: string): { bytes: Buffer; mime: string; name: string } | null {
+  const m = dataUrl.match(/^data:([^;]+);base64,(.+)$/);
+  if (!m) return null;
+  return {
+    mime: m[1],
+    bytes: Buffer.from(m[2], 'base64'),
+    name: `upload.${m[1].split('/')[1] || 'png'}`,
+  };
+}
+
+export async function provisionBackendFromOnboarding(state: OnboardingState): Promise<{
+  accessToken: string;
+  companyId: string;
+  company: Awaited<ReturnType<typeof serverGetCompany>>;
+  categoryId: string;
+  productRefs: { id: string; slug: string }[];
+}> {
+  if (!state.companyName) {
+    throw new BackendApiError({
+      status: 400,
+      code: 'registration_failed',
+      userMessage: 'Company name is required before launch.',
+    });
+  }
+
+  const auth = await authenticateOnboardingOwner(state);
+  const { accessToken, companyId } = auth;
+  let company = auth.company;
+
+  const patch: Record<string, unknown> = {
+    name: state.companyName,
+    description: state.description || state.whatYouSell,
+    email: state.contactEmail || state.email,
+    phone: state.contactPhone,
+    brand_color: state.brandColor || '#2563EB',
+    address_street: state.addressLine,
+    address_country: 'ZA',
+  };
+  if (state.addressLine?.includes(',')) {
+    const [, city] = state.addressLine.split(',').map((s) => s.trim());
+    if (city) patch.address_city = city;
+  }
+
+  if (state.logoDataUrl) {
+    const parsed = dataUrlToBuffer(state.logoDataUrl);
+    if (parsed) {
+      const media = await serverUploadMedia(
+        accessToken,
+        companyId,
+        parsed.bytes,
+        parsed.name,
+        parsed.mime
+      );
+      patch.logo_id = media.id;
+    }
+  }
+
+  await serverPatchCompany(accessToken, companyId, patch);
+  company = await serverGetCompany(accessToken, companyId);
+
+  const categoryId = await ensureShopCategory(accessToken, companyId, state.categoryId);
+  const productRefs: { id: string; slug: string }[] = [...(state.productRefs || [])];
+  const products = state.products.filter((p) => p.confirmed || p.name);
+
+  if (productRefs.length < products.length) {
+    for (let i = productRefs.length; i < products.length; i += 1) {
+      const draft = products[i];
+      let imageUrl = 'https://placehold.co/800x800/png?text=Product';
+      if (draft.imageDataUrl?.startsWith('data:image')) {
+        const parsed = dataUrlToBuffer(draft.imageDataUrl);
+        if (parsed) {
+          const media = await serverUploadMedia(
+            accessToken,
+            companyId,
+            parsed.bytes,
+            parsed.name,
+            parsed.mime
+          );
+          imageUrl = media.file_url;
+        }
+      }
+      const created = await serverCreateProduct(accessToken, companyId, {
+        name: draft.name,
+        description: draft.description,
+        price: draft.price,
+        image: imageUrl,
+        category: categoryId,
+      });
+      productRefs.push({ id: created.id, slug: created.slug });
+    }
+  }
+
+  return { accessToken, companyId, company, categoryId, productRefs };
+}
+
+export async function commitSiteConfigToRepo(params: {
+  state: OnboardingState;
+  accessToken: string;
+  companyId: string;
+  company: Awaited<ReturnType<typeof serverGetCompany>>;
+  categoryId: string;
+  productRefs: { id: string; slug: string }[];
+  preferredLanguage?: string;
+  preferredLanguageLabel?: string;
+}): Promise<{ configVersion: number; commitSha: string; steps: PublishStep[] }> {
+  const steps: PublishStep[] = [
+    { id: 'backend', label: 'Backend setup', state: 'done' },
+    { id: 'commit', label: 'Commit site config', state: 'pending' },
+    { id: 'merge', label: 'Merge to main', state: 'pending' },
+    { id: 'deploy', label: 'Vercel deploy', state: 'pending' },
+  ];
+
+  const deployId = `deploy-${Date.now()}`;
+  const existingConfig = await loadSiteConfigFromDisk();
+  // storefront auth, account pages, checkout, and owner redirects are app-wide (StorefrontFrame);
+  // committing site-config.json only switches the tenant on — redeploy picks up new template code.
+  const config = buildSiteConfig({
+    company: params.company,
+    layout: params.state.layout || 'modern',
+    brandColor: params.state.brandColor || params.company.brand_color || '#2563EB',
+    secondaryColor: params.state.secondaryColor,
+    tagline: params.state.tagline,
+    about: params.state.aboutContent || params.state.description,
+    social: params.state.social,
+    productRefs: params.productRefs,
+    categoryId: params.categoryId,
+    deployId,
+    preferredLanguage: params.preferredLanguage || params.state.chatLanguage,
+    preferredLanguageLabel: params.preferredLanguageLabel,
+    commerce: existingConfig?.commerce,
+    seo: existingConfig?.seo,
+    analytics: existingConfig?.analytics,
+    integrations: existingConfig?.integrations,
+  });
+
+  parseSiteConfig(config);
+  const configJson = JSON.stringify(config, null, 2) + '\n';
+  const aboutMd = `# About ${config.name}\n\n${config.about || config.description}\n`;
+
+  steps.find((s) => s.id === 'commit')!.state = 'running';
+  let commitSha: string;
+  try {
+    if (!isGithubRepoConfigured()) {
+      const mock = await mockPublishFiles();
+      commitSha = mock.commitSha;
+      steps.find((s) => s.id === 'commit')!.state = 'done';
+      steps.find((s) => s.id === 'merge')!.state = 'done';
+      steps.find((s) => s.id === 'deploy')!.state = 'done';
+    } else {
+      const published = await publishFilesToMainRepo({
+        message: `chore: publish site for ${config.name}`,
+        files: [
+          { path: 'site-config.json', content: configJson },
+          { path: 'content/about.md', content: aboutMd },
+        ],
+      });
+      commitSha = published.commitSha;
+      steps.find((s) => s.id === 'commit')!.state = 'done';
+      steps.find((s) => s.id === 'merge')!.state = 'done';
+      steps.find((s) => s.id === 'deploy')!.state = 'running';
+      steps.find((s) => s.id === 'deploy')!.state = 'done';
+    }
+  } catch (err) {
+    const step = steps.find((s) => s.id === 'commit')!;
+    step.state = 'error';
+    step.detail = err instanceof Error ? err.message : 'GitHub commit failed';
+    throw err;
+  }
+
+  return { configVersion: config.version, commitSha, steps };
+}
