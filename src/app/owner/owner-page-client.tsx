@@ -1,0 +1,113 @@
+'use client';
+
+import { useEffect } from 'react';
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { ThemeToggle } from '@/components/theme/theme-toggle';
+import { Button } from '@/components/ui/button';
+import { useAuth } from '@/lib/auth-context';
+import { loginUrlWithReturn } from '@/lib/auth-redirect';
+import { OwnerDashboard } from '@/components/owner/owner-dashboard';
+import { OwnerAiEditor } from '@/components/owner/owner-ai-editor';
+import type { SiteConfig } from '@/lib/site-config';
+
+export function OwnerPageClient({
+  config,
+  language,
+  demoEditor = false,
+  mockOwner = false,
+}: {
+  config: SiteConfig | null;
+  language: string;
+  demoEditor?: boolean;
+  mockOwner?: boolean;
+}) {
+  const router = useRouter();
+  const { isAuthenticated, isLoading, canManageCompany } = useAuth();
+
+  useEffect(() => {
+    if (mockOwner || demoEditor) return;
+    if (!isLoading && (!isAuthenticated || !canManageCompany)) {
+      router.replace(loginUrlWithReturn('/owner'));
+    }
+  }, [canManageCompany, demoEditor, isAuthenticated, isLoading, mockOwner, router]);
+
+  if (demoEditor && process.env.NEXT_PUBLIC_MOCK_API === 'true') {
+    return (
+      <OwnerShell>
+        <div className="mb-4 flex justify-end">
+          <ThemeToggle />
+        </div>
+        <OwnerAiEditor language={language} demoPreview />
+      </OwnerShell>
+    );
+  }
+
+  if (!config) {
+    return (
+      <OwnerShell>
+        <CardMessage
+          title="Site not launched yet"
+          body="Finish onboarding on the home page first. Once your site is live, return here to manage it."
+          action={
+            <Link href="/">
+              <Button>Go to setup</Button>
+            </Link>
+          }
+        />
+      </OwnerShell>
+    );
+  }
+
+  if (isLoading && !mockOwner) {
+    return (
+      <OwnerShell className="text-sm text-[var(--muted)]">Loading…</OwnerShell>
+    );
+  }
+
+  if (mockOwner && config) {
+    return <OwnerDashboard config={config} language={language} />;
+  }
+
+  if (!mockOwner && (!isAuthenticated || !canManageCompany)) {
+    return (
+      <OwnerShell className="text-sm text-[var(--muted)]">
+        Redirecting to sign in…
+      </OwnerShell>
+    );
+  }
+
+  return <OwnerDashboard config={config} language={language} />;
+}
+
+function CardMessage({
+  title,
+  body,
+  action,
+}: {
+  title: string;
+  body: string;
+  action?: React.ReactNode;
+}) {
+  return (
+    <div className="mx-auto max-w-lg rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-8 text-center shadow-sm">
+      <h1 className="text-xl font-semibold">{title}</h1>
+      <p className="mt-2 text-sm text-[var(--muted)]">{body}</p>
+      {action && <div className="mt-6">{action}</div>}
+    </div>
+  );
+}
+
+function OwnerShell({
+  children,
+  className,
+}: {
+  children?: React.ReactNode;
+  className?: string;
+}) {
+  return (
+    <div className={`min-h-screen bg-[var(--background)] px-4 py-12 ${className || ''}`}>
+      {children}
+    </div>
+  );
+}
