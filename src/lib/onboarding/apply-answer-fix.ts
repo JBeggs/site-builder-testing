@@ -1,24 +1,25 @@
 import type { OnboardingState } from './types';
 import type { AnswerFixProposal } from './onboarding-answer-review-types';
-import { pageHeroFromAnswerFixValue } from './onboarding-answer-review-values';
-import { propagateAnswerFixSideEffects } from './answer-fix-propagate';
+import {
+  isAcceptableAnswerFix,
+  pageHeroFromAnswerFixValue,
+} from './onboarding-answer-review-values';
+import { propagateAnswerFix } from './answer-fix-propagate';
+import { isAnswerTextField } from './answer-review-fields';
 import { logAnswerReviewAcceptDiagnostics } from './onboarding-launch-diagnostics';
 
 function setByPath(state: OnboardingState, field: string, value: string): OnboardingState {
-  const before = state;
   const next: OnboardingState = {
     ...state,
     products: [...(state.products || [])],
     social: { ...(state.social || {}) },
   };
-
-  if (field === 'companyName') next.companyName = value;
-  else if (field === 'whatYouSell') {
-    next.whatYouSell = value;
-    next.description = value;
-  } else if (field === 'description') {
-    next.description = value;
-    next.whatYouSell = value;
+  if (isAnswerTextField(field)) {
+    next[field] = value;
+    if (field === 'whatYouSell' || field === 'description') {
+      next.whatYouSell = value;
+      next.description = value;
+    }
   } else if (field === 'email') next.email = value;
   else if (field === 'contactEmail') next.contactEmail = value;
   else if (field === 'contactPhone') next.contactPhone = value;
@@ -32,23 +33,26 @@ function setByPath(state: OnboardingState, field: string, value: string): Onboar
     const parsed = pageHeroFromAnswerFixValue(field, value, existing);
     if (!parsed) return state;
     next.pageContent = { ...next.pageContent, [pageKey]: parsed };
-    if (pageKey === 'about' && parsed.intro?.trim()) {
-      next.aboutContent = parsed.intro.trim();
-    }
+    if (pageKey === 'about' && parsed.intro?.trim()) next.aboutContent = parsed.intro;
   } else if (field === 'featureConsent.newsletter_signup') {
     next.featureConsent = { ...next.featureConsent, newsletter_signup: false };
   } else {
     return state;
   }
+  return next;
+}
 
-  return propagateAnswerFixSideEffects(next, field, value, before);
+function applyFix(state: OnboardingState, p: AnswerFixProposal): OnboardingState {
+  const changed = setByPath(state, p.field, p.suggestedValue);
+  if (changed === state) return state;
+  return propagateAnswerFix(changed, p.currentValue, p.suggestedValue);
 }
 
 export function applySingleAnswerFix(
   state: OnboardingState,
   proposal: AnswerFixProposal
 ): OnboardingState {
-  if (!proposal.suggestedValue && !proposal.field.startsWith('pageContent')) {
+  if (!isAcceptableAnswerFix(proposal)) {
     logAnswerReviewAcceptDiagnostics({
       step: 'answer_review_accept',
       proposalId: proposal.id,
@@ -58,7 +62,7 @@ export function applySingleAnswerFix(
     });
     return state;
   }
-  const next = setByPath(state, proposal.field, proposal.suggestedValue);
+  const next = applyFix(state, proposal);
   const applied = next !== state;
   logAnswerReviewAcceptDiagnostics({
     step: 'answer_review_accept',
@@ -78,8 +82,8 @@ export function applyAcceptedAnswerFixes(
   let next = state;
   for (const p of proposals) {
     if (decisions[p.id] !== 'accepted') continue;
-    if (!p.suggestedValue && !p.field.startsWith('pageContent')) continue;
-    next = setByPath(next, p.field, p.suggestedValue);
+    if (!isAcceptableAnswerFix(p)) continue;
+    next = applyFix(next, p);
   }
   return next;
 }

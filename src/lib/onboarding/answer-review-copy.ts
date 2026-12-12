@@ -15,3 +15,16 @@ export function answerReviewFieldLabel(lang: string | undefined, field: string):
   if (field.startsWith('featureConsent.')) return uiString(code, 'reviewSectionFeatures');
   return field;
 }
+
+export function answerReviewText(lang: string | undefined, key: 'infoOnly'): string {
+  const code = asScriptedChatLang(lang);
+  const rows = {
+    infoOnly: {
+      en: 'There is nothing to accept here — fix it in the review step.',
+      af: 'Daar is niks om te aanvaar nie — maak dit reg in die hersieningstap.',
+      zu: 'Akukho okungamukelwa lapha — kulungise esinyathelweni sokubuyekeza.',
+      xh: 'Akukho nto yokwamkela apha — yilungise kwinyathelo loPhononongo.',
+    },
+  };
+  return rows[key][code];
+}

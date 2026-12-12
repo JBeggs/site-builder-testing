@@ -15,8 +15,11 @@ import {
   onboardingFailureDebug,
 } from '@/lib/onboarding/onboarding-generation-client';
 import { formatOnboardingDebugErrorLine } from '@/lib/onboarding/onboarding-debug-client';
-import { formatAnswerReviewProposalValue } from '@/lib/onboarding/onboarding-answer-review-values';
-import { answerReviewFieldLabel } from '@/lib/onboarding/answer-review-copy';
+import {
+  formatAnswerReviewProposalValue,
+  isAcceptableAnswerFix,
+} from '@/lib/onboarding/onboarding-answer-review-values';
+import { answerReviewFieldLabel, answerReviewText } from '@/lib/onboarding/answer-review-copy';
 
 type ReviewAiStatus = 'none' | 'ok' | 'failed';
 
@@ -144,7 +147,7 @@ export function OnboardingAnswerReviewPanel({
 
   const acceptAll = () => {
     const next: Record<string, 'accepted' | 'rejected'> = {};
-    proposals.forEach((p) => {
+    proposals.filter(isAcceptableAnswerFix).forEach((p) => {
       next[p.id] = 'accepted';
     });
     setDecisions(next);
@@ -226,26 +229,32 @@ export function OnboardingAnswerReviewPanel({
                     </dd>
                   </div>
                 </dl>
-                <div className="mt-3 flex gap-2">
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant={decisions[p.id] === 'accepted' ? 'primary' : 'outline'}
-                    data-testid={`onboarding-answer-review-accept-${p.id}`}
-                    onClick={() => decide(p.id, 'accepted')}
-                  >
-                    <Check className="mr-1 h-3 w-3" /> {uiString(lang, 'answerReviewAccept')}
-                  </Button>
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant={decisions[p.id] === 'rejected' ? 'primary' : 'outline'}
-                    data-testid={`onboarding-answer-review-reject-${p.id}`}
-                    onClick={() => decide(p.id, 'rejected')}
-                  >
-                    <X className="mr-1 h-3 w-3" /> {uiString(lang, 'answerReviewReject')}
-                  </Button>
-                </div>
+                {isAcceptableAnswerFix(p) ? (
+                  <div className="mt-3 flex gap-2">
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant={decisions[p.id] === 'accepted' ? 'primary' : 'outline'}
+                      data-testid={`onboarding-answer-review-accept-${p.id}`}
+                      onClick={() => decide(p.id, 'accepted')}
+                    >
+                      <Check className="mr-1 h-3 w-3" /> {uiString(lang, 'answerReviewAccept')}
+                    </Button>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant={decisions[p.id] === 'rejected' ? 'primary' : 'outline'}
+                      data-testid={`onboarding-answer-review-reject-${p.id}`}
+                      onClick={() => decide(p.id, 'rejected')}
+                    >
+                      <X className="mr-1 h-3 w-3" /> {uiString(lang, 'answerReviewReject')}
+                    </Button>
+                  </div>
+                ) : (
+                  <p className="mt-3 text-xs text-[var(--muted)]" data-testid="answer-review-info-only">
+                    {answerReviewText(lang, 'infoOnly')}
+                  </p>
+                )}
               </div>
             ))}
           <div className="flex flex-wrap gap-3 border-t pt-4">
@@ -257,8 +266,13 @@ export function OnboardingAnswerReviewPanel({
                 {uiString(lang, 'answerReviewTryAgain')}
               </Button>
             )}
-            {proposals.length > 0 && !fatal && (
-              <Button type="button" variant="outline" onClick={acceptAll}>
+            {proposals.some(isAcceptableAnswerFix) && !fatal && (
+              <Button
+                type="button"
+                variant="outline"
+                onClick={acceptAll}
+                data-testid="answer-review-accept-all"
+              >
                 {uiString(lang, 'answerReviewAcceptAll')}
               </Button>
             )}

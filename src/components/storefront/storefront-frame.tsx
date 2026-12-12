@@ -46,13 +46,13 @@ export function StorefrontFrame({
   const isNews = config.siteMode === 'news';
 
   return (
-    <div className="flex min-h-screen w-full min-w-0 max-w-[100vw] flex-col overflow-x-hidden bg-[var(--background)] pb-[var(--storefront-cookie-pad,0px)] max-sm:pb-0">
+    <div className="flex min-h-screen w-full min-w-0 max-w-[100vw] flex-col overflow-x-hidden bg-[var(--background)] pb-[var(--storefront-cookie-pad,0px)]">
       <StorefrontDocumentLang lang={config.preferredLanguage} />
       <Suspense fallback={null}>
         <StorefrontOwnerAdminBar config={config} />
       </Suspense>
       {cookieNoticeEnabled(config) ? (
-        <div className="cookie-wrap-inline sm:hidden">
+        <div className="cookie-wrap-inline">
           <HouseCookieBanner
             lang={config.preferredLanguage}
             showPrivacyLink={policyPageEnabled(config, 'privacy')}
@@ -80,7 +80,7 @@ export function StorefrontFrame({
       </main>
       <HouseFooter config={config} />
       {cookieNoticeEnabled(config) ? (
-        <div className="cookie-wrap-fixed hidden sm:block">
+        <div className="cookie-wrap-fixed">
           <HouseCookieBanner
             lang={config.preferredLanguage}
             showPrivacyLink={policyPageEnabled(config, 'privacy')}

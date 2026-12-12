@@ -1,4 +1,5 @@
 import type { PageHeroContent } from './types';
+import type { AnswerFixProposal } from './onboarding-answer-review-types';
 
 function tryParsePageHero(value: string): PageHeroContent | null {
   try {
@@ -51,4 +52,13 @@ export function pageHeroFromAnswerFixValue(
     heading: existing?.heading || text.slice(0, 120),
     intro: text,
   };
+}
+
+/** Only a proposal with a real, different suggestion can be accepted; the rest are notes. */
+export function isAcceptableAnswerFix(
+  p: Pick<AnswerFixProposal, 'suggestedValue' | 'currentValue' | 'field'>
+): boolean {
+  if (p.field === 'featureConsent') return false;
+  const suggested = p.suggestedValue.trim();
+  return suggested !== '' && suggested !== p.currentValue.trim();
 }

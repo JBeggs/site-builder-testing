@@ -36,7 +36,7 @@ test.describe.serial('owner mock E2E flows', () => {
     await expect(page.getByTestId('storefront-product-search')).toHaveCount(0);
     await expect(page.getByText(/Products \(\d+\)/)).toBeVisible({ timeout: 60_000 });
     await expect(page.getByText(/Products \(0\)/)).not.toBeVisible();
-    await expect(page.getByText(/Sourdough/i)).toBeVisible();
+    await expect(page.getByText('Sourdough Loaf', { exact: true }).first()).toBeVisible();
     await screenshotStep(page, 'owner-products-list-tab');
   });
 
