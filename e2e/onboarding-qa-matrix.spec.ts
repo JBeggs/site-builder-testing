@@ -157,6 +157,14 @@ for (const lang of ['en', 'zu'] as const) {
         await page.getByTestId('onboarding-review-tab-features').click();
         await assertNoZuEnglishLeaks(page);
         await expect(page.getByText(/R0\/month/i)).toHaveCount(0);
+        // Retest7: the upgrade link in the Features tab must be a tap target of at least 24px.
+        const upgradeLinks = page.locator('a[href*="upgrade"]');
+        const linkCount = await upgradeLinks.count();
+        expect(linkCount, 'features tab shows an upgrade link').toBeGreaterThan(0);
+        for (let i = 0; i < linkCount; i++) {
+          const box = await upgradeLinks.nth(i).boundingBox();
+          expect(box!.height, 'upgrade link tap target height').toBeGreaterThanOrEqual(24);
+        }
       }
 
     });
@@ -249,7 +257,10 @@ test('(QA-M) tap targets at least 24×24px', async ({ page }) => {
 
   copyFileSync(unlaunched, rootConfig);
   await page.goto('/');
-  await page.evaluate(() => localStorage.clear());
+  await page.evaluate(() => {
+    localStorage.clear();
+    localStorage.setItem('sb_walkthrough_v1', JSON.stringify({ exit: 'skipped', at: 'e2e' }));
+  });
   await putWizardProgress(page, {
     state: {
       phase: 'brand_colors',

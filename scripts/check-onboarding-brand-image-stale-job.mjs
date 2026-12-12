@@ -4,6 +4,7 @@
  */
 import { chromium, devices } from 'playwright';
 import { withUnlaunchedSiteConfig } from './lib/with-unlaunched-site-config.mjs';
+import { skipFirstVisitWalkthrough } from './lib/walkthrough-seen.mjs';
 
 const BASE = process.env.PLAYWRIGHT_BASE_URL || 'http://127.0.0.1:3010';
 const STORAGE_KEY = 'sitebuilder_onboarding_progress_v1';
@@ -47,7 +48,8 @@ async function main() {
     ...devices['iPhone 6'],
     locale: 'en-US',
   });
-  const page = await context.newPage();
+  await skipFirstVisitWalkthrough(context);
+    const page = await context.newPage();
   let startCount = 0;
 
   await page.route('**/api/onboarding/progress', async (route) => {

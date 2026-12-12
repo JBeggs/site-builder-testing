@@ -141,7 +141,8 @@ export function draftPageHero(
 function aboutTitle(lang: ScriptedChatLang): string {
   return { en: 'About', af: 'Oor ons', zu: 'Mayelana', xh: 'Malunga' }[lang];
 }
-function aboutHeading(lang: ScriptedChatLang, name: string): string {
+/** The About page heading in the wizard language; also the title line of the published about.md. */
+export function aboutHeading(lang: ScriptedChatLang, name: string): string {
   const p: Record<ScriptedChatLang, string> = {
     en: `About ${name}`,
     af: `Oor ${name}`,
@@ -213,8 +214,8 @@ function aboutIntroParts(
     p.sell &&
       s(
         `${p.name} focuses on ${p.sell.replace(/\.$/, '')}.`,
-        `${p.name} fokus op ${p.sell.replace(/\.$/, '')}.`,
-        `U-${p.name} ugxile ku-${p.sell.replace(/\.$/, '')}.`,
+        `${p.name} fokus op ${lowerFirst(p.sell.replace(/\.$/, ''))}.`,
+        `U-${p.name} ugxile ku-${lowerFirst(p.sell.replace(/\.$/, ''))}.`,
         `I-${p.name} igxile ${xhLocative(p.sell.replace(/\.$/, ''))}.`
       ),
     p.customers &&
@@ -222,7 +223,7 @@ function aboutIntroParts(
         `We work with ${p.customers}.`,
         `Ons werk saam met ${p.customers}.`,
         `Sisebenzela ${p.customers}.`,
-        `Sisebenza no-${p.customers}.`
+        `Sisebenza no-${lowerFirst(p.customers)}.`
       ),
     p.usp && (p.usp.endsWith('.') ? p.usp : `${p.usp}.`),
     p.area &&
@@ -286,12 +287,14 @@ function xhLocative(phrase: string): string {
   const t = phrase.trim();
   return /^[Ii][a-z]/.test(t)
     ? `kw${t.charAt(0).toLowerCase()}${t.slice(1)}`
-    : `kwi-${t}`;
+    : `kwi-${lowerFirst(t)}`;
 }
 
 /** Nguni noun phrases mid-sentence start lowercase ("Ikhaya negadi" -> "ikhaya negadi"). */
 function lowerFirst(t: string): string {
-  return t ? t.charAt(0).toLowerCase() + t.slice(1) : t;
+  // keep acronyms ("NGOs") as typed
+  if (!t || (t.length > 1 && t.charAt(1) === t.charAt(1).toUpperCase() && t.charAt(1) !== t.charAt(1).toLowerCase())) return t;
+  return t.charAt(0).toLowerCase() + t.slice(1);
 }
 
 function shopIntroParts(
@@ -304,7 +307,7 @@ function shopIntroParts(
     p.sell &&
       s(
         `Browse ${p.sell} from ${p.name}.`,
-        `Blaai deur ${p.sell} van ${p.name}.`,
+        `Blaai deur ${lowerFirst(p.sell)} van ${p.name}.`,
         `Buka ${lowerFirst(p.sell)} ku-${p.name}.`,
         `Jonga ${lowerFirst(p.sell)} kwa-${p.name}.`
       ),

@@ -1,3 +1,4 @@
+import { aboutContentForState } from '@/lib/onboarding/about-content';
 import { NextResponse } from 'next/server';
 import type { OnboardingState } from '@/lib/onboarding/types';
 import { ownerProductsForPublish } from '@/lib/onboarding/onboarding-products';
@@ -394,7 +395,7 @@ export async function PATCH(request: Request) {
       layout: body.state.layout || 'modern',
       brandColor: body.state.brandColor || '#2563EB',
       secondaryColor: body.state.secondaryColor,
-      about: body.state.aboutContent,
+      about: aboutContentForState(body.state),
       social: body.state.social,
       productRefs,
       categoryId: category.id,

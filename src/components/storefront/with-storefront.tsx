@@ -2,7 +2,7 @@ import { Suspense } from 'react';
 import { notFound } from 'next/navigation';
 import { Loader2 } from 'lucide-react';
 import { loadSiteConfigFromDisk } from '@/lib/server/load-site-config';
-import { OnboardingApp } from '@/components/onboarding/onboarding-app';
+import { OnboardingEntry } from '@/components/onboarding/onboarding-entry';
 import { StorefrontShell } from './storefront-shell';
 import { articlesPromoEnabled } from '@/lib/storefront/storefront-site';
 import { loadPublishedArticlesForDisplay } from '@/lib/server/news-list-load';
@@ -24,7 +24,7 @@ type View = 'home' | 'shop' | 'about' | 'contact';
 export async function StorefrontPage({ view }: { view: View }) {
   const config = await loadSiteConfigFromDisk();
   if (!config) {
-    return <OnboardingApp />;
+    return <OnboardingEntry />;
   }
   const analytics = mergeAnalyticsSettings(config.analytics);
   const gaId = analytics.googleAnalyticsMeasurementId?.trim() || undefined;

@@ -5,7 +5,9 @@ export const wizardFocusRingClass =
   'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--background)]';
 
 export const wizardClickableHoverClass =
-  'cursor-pointer transition hover:border-[var(--accent)] hover:bg-[var(--accent-soft)] hover:shadow-md hover:-translate-y-0.5';
+  'cursor-pointer transition hover:border-[var(--accent)] hover:bg-[var(--accent-soft)] hover:shadow-md hover:-translate-y-0.5 ' +
+  // Pressed state: touch screens have no hover, so a tap must still show feedback.
+  'active:translate-y-0 active:scale-[0.985] active:border-[var(--accent)] active:bg-[var(--accent-soft)] active:shadow-sm';
 
 export function wizardRadioCardClass(selected: boolean, disabled?: boolean) {
   return cn(
@@ -24,7 +26,7 @@ export function wizardToggleSegmentClass(selected: boolean) {
     'inline-flex min-h-11 min-w-[4.5rem] cursor-pointer items-center justify-center rounded-md px-3 py-2 text-xs font-medium transition',
     wizardFocusRingClass,
     !selected &&
-      'text-[var(--muted)] hover:bg-[var(--accent-soft)] hover:text-[var(--foreground)]',
+      'text-[var(--muted)] hover:bg-[var(--accent-soft)] hover:text-[var(--foreground)] active:bg-[var(--accent-soft)] active:text-[var(--foreground)] active:scale-[0.97]',
     selected && 'bg-[var(--accent)] font-semibold text-[var(--background)] shadow-sm'
   );
 }
@@ -46,6 +48,7 @@ export function wizardChipButtonClass(disabled?: boolean) {
     'chat-chip min-h-11 max-w-[min(100%,18rem)] shrink-0 cursor-pointer truncate rounded-full px-3.5 py-2 text-xs font-medium shadow-sm transition-colors',
     wizardFocusRingClass,
     'hover:border-[var(--accent)] hover:bg-[var(--accent-soft)] hover:shadow-md',
+    'active:border-[var(--accent)] active:bg-[var(--accent-soft)] active:scale-[0.97]',
     disabled && 'pointer-events-none opacity-50'
   );
 }

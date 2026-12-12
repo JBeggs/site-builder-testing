@@ -389,8 +389,8 @@ export function featureConsentNewsUpgradeLinkLabelLocalized(lang: ScriptedChatLa
     en: `Upgrade to ${label}`,
     af: `Gradeer op na ${label}`,
     // needs native speaker review
-    zu: `Thuthukela ku-${label}`,
-    xh: `Nyukela ku-${label}`,
+    zu: `Thuthukela ku-${label.charAt(0).toLowerCase()}${label.slice(1)}`,
+    xh: `Nyukela ku-${label.charAt(0).toLowerCase()}${label.slice(1)}`,
   };
   return templates[lang] ?? templates.en;
 }

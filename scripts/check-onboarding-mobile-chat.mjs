@@ -6,6 +6,7 @@ import { chromium, webkit } from 'playwright';
 import { mkdirSync, writeFileSync } from 'fs';
 import path from 'path';
 import { withUnlaunchedSiteConfig } from './lib/with-unlaunched-site-config.mjs';
+import { skipFirstVisitWalkthrough } from './lib/walkthrough-seen.mjs';
 
 const BASE = process.env.PLAYWRIGHT_BASE_URL || 'http://127.0.0.1:3010';
 const ARTIFACTS = process.env.ONBOARDING_MOBILE_ARTIFACTS || '/opt/cursor/artifacts';
@@ -61,7 +62,8 @@ async function runViewport(browser, vp) {
     viewport: { width: vp.width, height: vp.height },
     colorScheme: 'dark',
   });
-  const page = await context.newPage();
+  await skipFirstVisitWalkthrough(context);
+    const page = await context.newPage();
   await page.goto(`${BASE}/`, { waitUntil: 'networkidle' });
   await page.waitForSelector('[data-testid="onboarding-chat-card"]', { timeout: 60_000 });
   await page.waitForSelector('[data-testid="onboarding-first-assistant-message"]', {

@@ -23,6 +23,7 @@ export function OnboardingChatMessageList({
   billingInterval,
   onBillingIntervalChange,
   planPickerDisabled,
+  selectedPlanId,
 }: {
   messages: ChatMessage[];
   loading: boolean;
@@ -38,6 +39,8 @@ export function OnboardingChatMessageList({
   billingInterval?: BillingInterval;
   onBillingIntervalChange?: (interval: BillingInterval) => void;
   planPickerDisabled?: boolean;
+  /** The plan currently chosen in the wizard state (the single source of truth for the picker). */
+  selectedPlanId: AiPlanId | undefined;
   /** When nested in a parent scroll container, omit overflow here. */
   className?: string;
 }) {
@@ -54,6 +57,7 @@ export function OnboardingChatMessageList({
         billingInterval={billingInterval}
         onBillingIntervalChange={onBillingIntervalChange}
         planPickerDisabled={planPickerDisabled}
+        selectedPlanId={selectedPlanId}
           testId={
             m.role === 'assistant' && messages.findIndex((x) => x.role === 'assistant') === index
               ? 'onboarding-first-assistant-message'
@@ -93,6 +97,7 @@ function MessageBubble({
   billingInterval,
   onBillingIntervalChange,
   planPickerDisabled,
+  selectedPlanId,
   testId,
 }: {
   role: string;
@@ -108,6 +113,7 @@ function MessageBubble({
   billingInterval?: BillingInterval;
   onBillingIntervalChange?: (interval: BillingInterval) => void;
   planPickerDisabled?: boolean;
+  selectedPlanId: AiPlanId | undefined;
   testId?: string;
 }) {
   const isUser = role === 'user';
@@ -160,7 +166,7 @@ function MessageBubble({
           <OnboardingSelectablePlanCards
             language={chatLanguage}
             lead={message.pricingPlansLead}
-            selectedPlanId={message.selectedBillingPlanId}
+            selectedPlanId={selectedPlanId}
             billingInterval={billingInterval}
             onBillingIntervalChange={onBillingIntervalChange}
             disabled={planPickerDisabled}

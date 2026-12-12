@@ -586,8 +586,6 @@ export function OnboardingApp() {
               pricingPlansSelectable: data.pricingPlansSelectable,
               pricingPlans: data.pricingPlans as ChatMessage['pricingPlans'],
               pricingPlansLead: data.pricingPlansLead,
-              selectedBillingPlanId:
-                data.selectedBillingPlanId ?? (data.state as OnboardingState)?.billingPlanId,
             }
           : null;
         const withAssistant = assistantMsg ? [...uiMessages, assistantMsg] : uiMessages;
@@ -1576,6 +1574,7 @@ export function OnboardingApp() {
                 chatLanguage={chatLang}
                 phase={state.phase}
                 planPickerDisabled={loading || launching}
+                selectedPlanId={state.billingPlanId}
                 billingInterval={state.billingPlanInterval ?? 'monthly'}
                 onBillingIntervalChange={(interval) =>
                   setState((prev) => ({ ...prev, billingPlanInterval: interval }))

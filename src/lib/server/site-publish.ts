@@ -1,3 +1,4 @@
+import { aboutContentForState, aboutMarkdown } from '@/lib/onboarding/about-content';
 import { buildSiteConfig } from '@/lib/site-config';
 import type { OnboardingState } from '@/lib/onboarding/types';
 import {
@@ -349,7 +350,7 @@ export async function commitSiteConfigToRepo(params: {
       }),
     },
     tagline: params.state.tagline,
-    about: params.state.aboutContent || params.state.description,
+    about: aboutContentForState(params.state),
     social: params.state.social,
     policyPages,
     productRefs: params.productRefs,
@@ -381,7 +382,7 @@ export async function commitSiteConfigToRepo(params: {
 
   parseSiteConfig(config);
   const configJson = JSON.stringify(config, null, 2) + '\n';
-  const aboutMd = `# About ${config.name}\n\n${config.about || config.description}\n`;
+  const aboutMd = aboutMarkdown(config.preferredLanguage, config.name, config.about || config.description);
 
   steps.find((s) => s.id === 'commit')!.state = 'running';
   let commitSha: string;

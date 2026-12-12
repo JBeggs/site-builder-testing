@@ -1,6 +1,7 @@
 import type { OnboardingState } from './types';
 import type { LayoutThumbnailOwnerContent } from '@/components/onboarding/onboarding-layout-thumbnail';
 import { asScriptedChatLang } from '@/lib/i18n/scripted-chat-lang';
+import { localizeOnboardingOption } from '@/lib/i18n/onboarding-option-copy';
 
 const PREVIEW_DEFAULTS: Record<
   'en' | 'af' | 'zu' | 'xh',
@@ -23,11 +24,15 @@ export function onboardingOwnerPreviewContent(
     state.pageContent?.shop?.heading ||
     state.pageContent?.about?.heading ||
     state.pageContent?.contact?.heading;
+  // whatYouSell / description / primaryCta hold the canonical (English) option text; show the
+  // wizard-language wording.
+  const localized = (v: string | undefined) =>
+    v ? localizeOnboardingOption(v.trim(), state.chatLanguage) : v;
   const pageIntro =
     state.pageContent?.shop?.intro ||
     state.pageContent?.about?.intro ||
-    state.description ||
-    state.whatYouSell;
+    localized(state.description) ||
+    localized(state.whatYouSell);
 
   const products = (state.products ?? [])
     .filter((p) => p.name?.trim())
@@ -41,9 +46,9 @@ export function onboardingOwnerPreviewContent(
   return {
     companyName: state.companyName?.trim() || defaults.company,
     logoDataUrl: state.logoDataUrl,
-    heroHeading: pageHero?.trim() || state.whatYouSell?.trim() || state.companyName?.trim(),
+    heroHeading: pageHero?.trim() || localized(state.whatYouSell) || state.companyName?.trim(),
     heroIntro: pageIntro?.trim(),
-    primaryCta: state.primaryCta?.trim() || defaults.cta,
+    primaryCta: localized(state.primaryCta) || defaults.cta,
     products: products.length ? products : undefined,
   };
 }

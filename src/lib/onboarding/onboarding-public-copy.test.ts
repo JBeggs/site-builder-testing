@@ -3,6 +3,7 @@ import { describe, it } from 'node:test';
 import { draftPageHero } from './onboarding-page-content';
 import { emptyOnboardingState } from './types';
 import { formatShopReadyCtaPhrase, isDeliveryScopeAreaLabel } from './onboarding-public-copy';
+import { featureConsentNewsUpgradeLinkLabelLocalized } from '@/lib/i18n/feature-consent-copy';
 
 describe('onboarding public copy', () => {
   it('does not paste About notes into intro', () => {
@@ -75,3 +76,36 @@ describe('isiXhosa drafted page copy (retest6)', () => {
   });
 });
 
+
+describe('noun after a locative prefix is lowercase (retest7)', () => {
+  const mk = (chatLanguage: string, whatYouSell: string) =>
+    ({ ...emptyOnboardingState(), chatLanguage, companyName: 'Green Co', whatYouSell }) as Parameters<
+      typeof draftPageHero
+    >[0];
+  it('isiZulu: ku-ikhaya negadi, not ku-Ikhaya', () => {
+    const about = draftPageHero(mk('zu', 'Home & garden'), 'about').intro;
+    assert.ok(about.includes('ugxile ku-ikhaya negadi'), about);
+    assert.ok(!/ku-I/.test(about), about);
+  });
+  it('isiXhosa: kwikhaya, and kwi- + lowercase for non-i nouns', () => {
+    assert.ok(draftPageHero(mk('xh', 'Home & garden'), 'about').intro.includes('igxile kwikhaya negadi'));
+    assert.ok(draftPageHero(mk('xh', 'Okunye'), 'about').intro.includes('igxile kwi-okunye'));
+  });
+  it('Afrikaans: the noun phrase is lowercase mid-sentence', () => {
+    const about = draftPageHero(mk('af', 'Home & garden'), 'about').intro;
+    assert.ok(about.includes('fokus op huis & tuin'), about);
+    const shop = draftPageHero(mk('af', 'Home & garden'), 'shop').intro;
+    assert.ok(shop.includes('Blaai deur huis & tuin van Green Co'), shop);
+  });
+  it('news upgrade link label has no capital after ku-/ku-', () => {
+    assert.ok(!/ku-I/.test(featureConsentNewsUpgradeLinkLabelLocalized('xh')));
+    assert.ok(!/ku-I/.test(featureConsentNewsUpgradeLinkLabelLocalized('zu')));
+  });
+  it('isiXhosa: "no-" before the customers noun is lowercase; acronyms are kept', () => {
+    const mkc = (customers: string) => ({ ...mk('xh', 'Okunye'), targetCustomers: customers });
+    const about = draftPageHero(mkc('Abathengi basekhaya'), 'about').intro;
+    assert.ok(about.includes('Sisebenza no-abathengi basekhaya.'), about);
+    assert.ok(!/no-A/.test(about), about);
+    assert.ok(draftPageHero(mkc('NGOs'), 'about').intro.includes('no-NGOs.'));
+  });
+});

@@ -2,6 +2,7 @@
 
 import { uiString } from '@/lib/i18n/onboarding-ui';
 import { HOMEPAGE_LAYOUTS } from '@/config/store-layout-catalog';
+import { storeLayoutLabel } from '@/lib/i18n/onboarding-assistant-copy';
 
 export function BrandColorsConfirmationBar({
   lang,
@@ -74,7 +75,8 @@ export function LayoutConfirmationBar({
   canUndo: boolean;
   disabled?: boolean;
 }) {
-  const label = HOMEPAGE_LAYOUTS.find((l) => l.id === layout)?.label || layout;
+  const entry = HOMEPAGE_LAYOUTS.find((l) => l.id === layout);
+  const label = entry ? storeLayoutLabel(lang, entry.id) : layout;
   return (
     <div className="mx-4 mb-2 flex flex-wrap items-center gap-2 rounded-xl border border-indigo-100 bg-indigo-50/50 p-3 text-sm dark:border-indigo-900/50 dark:bg-indigo-950/30">
       <span className="text-xs font-medium text-[var(--muted)]">

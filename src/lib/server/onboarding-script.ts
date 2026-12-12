@@ -1,3 +1,4 @@
+import { aboutContentForState } from '@/lib/onboarding/about-content';
 import { randomUUID } from 'crypto';
 import type { ChatMessage } from '@/lib/onboarding/types';
 import {
@@ -1643,7 +1644,7 @@ export function runScriptedOnboardingTurn(
           }
           next.productCollectStep = undefined;
           next.productDraft = undefined;
-          next.aboutContent = next.description;
+          next.aboutContent = aboutContentForState(next);
           return advance('optional_extras', beginOptionalExtrasMessage(next));
         }
 
@@ -1755,7 +1756,7 @@ export function runScriptedOnboardingTurn(
       }
 
       if (isProductsPhaseComplete(next) && (next.products.length > 0 || next.productsSkipped)) {
-        next.aboutContent = next.description;
+        next.aboutContent = aboutContentForState(next);
         const summary = formatPaidExtrasSummary(next);
         const msg = summary
           ? assistantMessage(langCode, 'productsAllSetWithExtras', { extras: summary })

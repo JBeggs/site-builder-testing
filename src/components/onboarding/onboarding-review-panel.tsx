@@ -772,7 +772,7 @@ function FeaturesTab({
                 {featureConsentNewsSectionCommerceCopy(scripted)}{' '}
                 <Link
                   href={FEATURE_CONSENT_UPGRADE_HREF}
-                  className="font-medium text-[var(--accent)] underline underline-offset-2"
+                  className="inline-flex min-h-6 items-center font-medium text-[var(--accent)] underline underline-offset-2"
                 >
                   {featureConsentNewsUpgradeLinkLabelLocalized(scripted)}
                 </Link>
@@ -802,7 +802,7 @@ function FeaturesTab({
                               {featureConsentNewsPublisherSiteRequiredHint(scripted)}{' '}
                               <Link
                                 href={FEATURE_CONSENT_UPGRADE_HREF}
-                                className="font-medium text-[var(--accent)] underline underline-offset-2"
+                                className="inline-flex min-h-6 items-center font-medium text-[var(--accent)] underline underline-offset-2"
                               >
                                 {featureConsentNewsUpgradeLinkLabelLocalized(scripted)}
                               </Link>

@@ -277,7 +277,6 @@ export function repairOnboardingRestore(input: {
         embedPricingPlans: true,
         pricingPlansSelectable: true,
         pricingPlansLead: built.lead,
-        selectedBillingPlanId: state.billingPlanId,
       },
     ];
     repaired = true;

@@ -59,7 +59,10 @@ async function savePassword(page: Page, password: string) {
 async function driveWizardToReview(page: Page, email: string, password: string) {
   await page.context().clearCookies();
   await page.goto('/');
-  await page.evaluate(() => localStorage.clear());
+  await page.evaluate(() => {
+    localStorage.clear();
+    localStorage.setItem('sb_walkthrough_v1', JSON.stringify({ exit: 'skipped', at: 'e2e' }));
+  });
   await gotoOnboardingHome(page);
   await page.getByTestId('onboarding-language-en').click({ force: true });
   await page.getByTestId('onboarding-selectable-plans').waitFor({ timeout: 60_000 });

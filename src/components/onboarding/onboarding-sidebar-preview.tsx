@@ -8,7 +8,7 @@ import {
   type LayoutThumbnailOwnerContent,
 } from '@/components/onboarding/onboarding-layout-thumbnail';
 import { uiString } from '@/lib/i18n/onboarding-ui';
-import { localizeOnboardingOption } from '@/lib/i18n/onboarding-option-copy';
+import { storeLayoutLabel } from '@/lib/i18n/onboarding-assistant-copy';
 
 export function OnboardingSidebarPreview({
   layout,
@@ -51,7 +51,7 @@ export function OnboardingSidebarPreview({
     return (
       <div className={className}>
         <p className="mb-2 text-xs text-[var(--muted)]">
-          {entry.label}
+          {storeLayoutLabel(titleLang, entry.id)}
           {ownerContent?.companyName ? ` · ${ownerContent.companyName}` : ''}
         </p>
         {thumbnail}
@@ -69,7 +69,7 @@ export function OnboardingSidebarPreview({
         <p className="text-xs text-[var(--muted)]">
           {uiString(titleLang, 'previewLayoutSubtitle').replace(
             '{layout}',
-            localizeOnboardingOption(entry.label, titleLang)
+            storeLayoutLabel(titleLang, entry.id)
           )}
         </p>
       </CardHeader>

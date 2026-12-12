@@ -14,6 +14,9 @@ export default defineConfig({
   use: {
     baseURL: 'http://127.0.0.1:3010',
     trace: 'retain-on-failure',
+    // Wizard specs run as a returning visitor (first-visit walkthrough already dismissed).
+    // e2e/onboarding-walkthrough.spec.ts opts out with an empty storage state.
+    storageState: path.join(__dirname, 'fixtures', 'walkthrough-seen.storage.json'),
     screenshot: 'only-on-failure',
     ...devices['Desktop Chrome'],
   },

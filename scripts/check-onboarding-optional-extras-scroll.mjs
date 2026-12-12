@@ -5,6 +5,7 @@
 import { chromium } from 'playwright';
 import { readFileSync, writeFileSync } from 'fs';
 import path from 'path';
+import { skipFirstVisitWalkthrough } from './lib/walkthrough-seen.mjs';
 
 const BASE = process.env.PLAYWRIGHT_BASE_URL || 'http://127.0.0.1:3010';
 const cfgPath = path.join(process.cwd(), 'site-config.json');
@@ -111,6 +112,7 @@ async function assertExtrasReachable(page, label) {
 
 async function runViewport(browser, viewport, theme) {
   const page = await browser.newPage();
+  await skipFirstVisitWalkthrough(page);
   try {
     writeFileSync(cfgPath, `${JSON.stringify({ version: 1, configured: false }, null, 2)}\n`);
     await page.setViewportSize(viewport);

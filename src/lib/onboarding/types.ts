@@ -291,5 +291,4 @@ export interface ChatMessage {
   pricingPlansSelectable?: boolean;
   pricingPlans?: OnboardingPricingPlanCardPayload[];
   pricingPlansLead?: string;
-  selectedBillingPlanId?: AiPlanId;
 }

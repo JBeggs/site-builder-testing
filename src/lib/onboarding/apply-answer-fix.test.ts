@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { applyAcceptedAnswerFixes, applySingleAnswerFix } from './apply-answer-fix';
+import { answerFixReplacements } from './answer-fix-propagate';
 import { isAcceptableAnswerFix } from './onboarding-answer-review-values';
 import type { OnboardingState } from './types';
 import type { AnswerFixProposal } from './onboarding-answer-review-types';
@@ -214,4 +215,53 @@ test('isiXhosa/isiZulu noun prefixes: a proper-noun typo is fixed under every pr
   assert.equal(next.description, 'Sithengisa kwiAfrika yonke.');
   assert.equal(next.whatYouSell, 'Ubusi baseAfrika');
   assert.equal(next.pageContent?.about?.intro, 'Sithengisa kwiAfrika yonke.');
+});
+
+test('several words rewritten in one AI edit: each misspelled token is corrected everywhere it appears', () => {
+  const state: OnboardingState = {
+    phase: 'review',
+    chatLanguage: 'af',
+    targetCustomers: 'Tuinmakers en plantliefhebers reg oor Suid-Afrka wat maklike kamerplante soek',
+    uniqueSellingPoints: 'Ons plantliefhebers kom van Suid-Afrka.',
+    aboutContent: 'Tuinmakers en plantliefhebers reg oor Suid-Afrka.',
+    pageContent: {
+      about: { title: 'Oor ons', heading: 'Oor ons', intro: 'Tuinmakers en plantliefhebers reg oor Suid-Afrka.' },
+      shop: { title: 'Winkel', heading: 'Winkel', intro: 'Plante vir plantliefhebers.' },
+    },
+    products: [
+      {
+        localId: 'p1',
+        name: 'Snake Plant',
+        price: '1250.50',
+        description: "'n Sterk plant wat in lae lig groei. Gekweek in Suid-Afrka.",
+        categoryName: 'Binnenshuise plante',
+      },
+    ] as OnboardingState['products'],
+  };
+  const fix: AnswerFixProposal = {
+    id: 'w1',
+    source: 'ai',
+    field: 'targetCustomers',
+    fieldLabel: 'Ideale kliënte',
+    currentValue: 'Tuinmakers en plantliefhebers reg oor Suid-Afrka wat maklike kamerplante soek',
+    suggestedValue: 'Tuinmakers en plantliefhebbers regoor Suid-Afrika wat maklike kamerplante soek',
+    reason: 'x',
+  };
+  assert.deepEqual(answerFixReplacements(fix.currentValue, fix.suggestedValue), [
+    ['plantliefhebers', 'plantliefhebbers'],
+    ['reg oor', 'regoor'],
+    ['Afrka', 'Afrika'],
+  ]);
+  const next = applySingleAnswerFix(state, fix);
+  assert.equal(next.targetCustomers, fix.suggestedValue);
+  assert.equal(next.uniqueSellingPoints, 'Ons plantliefhebbers kom van Suid-Afrika.');
+  assert.equal(next.aboutContent, 'Tuinmakers en plantliefhebbers regoor Suid-Afrika.');
+  assert.equal(next.pageContent?.about?.intro, 'Tuinmakers en plantliefhebbers regoor Suid-Afrika.');
+  assert.equal(next.pageContent?.shop?.intro, 'Plante vir plantliefhebbers.');
+  assert.equal(next.products?.[0].description, "'n Sterk plant wat in lae lig groei. Gekweek in Suid-Afrika.");
+});
+
+test('a rewrite that is not a misspelling is not spread to other fields word by word', () => {
+  const pairs = answerFixReplacements('Verkoop koffie en tee in Durban', 'Ons bedryf ’n kafee in Durban');
+  assert.deepEqual(pairs, []);
 });

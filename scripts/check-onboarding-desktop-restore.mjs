@@ -4,6 +4,7 @@
  */
 import { chromium } from 'playwright';
 import { withUnlaunchedSiteConfig } from './lib/with-unlaunched-site-config.mjs';
+import { skipFirstVisitWalkthrough } from './lib/walkthrough-seen.mjs';
 
 const BASE = process.env.PLAYWRIGHT_BASE_URL || 'http://127.0.0.1:3010';
 const STORAGE_KEY = 'sitebuilder_onboarding_progress_v1';
@@ -40,6 +41,8 @@ async function main() {
   const browser = await chromium.launch();
   const a = await browser.newContext();
   const b = await browser.newContext();
+  await skipFirstVisitWalkthrough(a);
+  await skipFirstVisitWalkthrough(b);
   try {
     await putProgress(a, 'Desktop-Alpha');
     await putProgress(b, 'Desktop-Beta');

@@ -3,6 +3,7 @@
  */
 import { chromium, devices } from 'playwright';
 import { withUnlaunchedSiteConfig } from './lib/with-unlaunched-site-config.mjs';
+import { skipFirstVisitWalkthrough } from './lib/walkthrough-seen.mjs';
 
 const BASE = process.env.PLAYWRIGHT_BASE_URL || 'http://127.0.0.1:3010';
 const STORAGE_KEY = 'sitebuilder_onboarding_progress_v1';
@@ -136,7 +137,8 @@ async function main() {
   await withUnlaunchedSiteConfig(async () => {
   const browser = await chromium.launch();
   const context = await browser.newContext({ ...devices['Pixel 5'] });
-  const page = await context.newPage();
+  await skipFirstVisitWalkthrough(context);
+    const page = await context.newPage();
   const getMetrics = await installRoutes(page);
 
   await page.addInitScript(

@@ -115,7 +115,7 @@ export function OnboardingSelectablePlanCards({
                     'mt-3 inline-flex min-h-11 items-center rounded-lg border border-[var(--border)] px-3 text-xs font-semibold',
                     selected
                       ? 'border-[var(--accent)] bg-[var(--surface)] text-[var(--foreground)]'
-                      : 'bg-[var(--surface-elevated)] text-[var(--foreground)] group-hover:border-[var(--accent)]'
+                      : 'bg-[var(--surface-elevated)] text-[var(--foreground)] group-hover:border-[var(--accent)] group-active:border-[var(--accent)] group-active:bg-[var(--accent-soft)]'
                   )}
                 >
                   {selectCta}

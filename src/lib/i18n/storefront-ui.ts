@@ -39,6 +39,8 @@ export type SfKey =
   | 'subtotal'
   | 'checkoutButton'
   | 'openCartAria'
+  | 'themeToDark'
+  | 'themeToLight'
   | 'openCartWithCountAria'
   | 'addedProductToCart'
   | 'loadingCart'
@@ -237,6 +239,8 @@ const EN: LangTable = {
   subtotal: 'Subtotal',
   checkoutButton: 'Checkout',
   openCartAria: 'Open cart',
+  themeToDark: 'Switch to dark mode',
+  themeToLight: 'Switch to light mode',
   openCartWithCountAria: 'Open cart, {count} items',
   addedProductToCart: 'Added {name} to cart',
   loadingCart: 'Loading cart…',
@@ -441,6 +445,8 @@ const AF: LangTable = {
   subtotal: 'Subtotaal',
   checkoutButton: 'Betaalpunt',
   openCartAria: 'Open mandjie',
+  themeToDark: 'Skakel oor na donker modus',
+  themeToLight: 'Skakel oor na ligte modus',
   openCartWithCountAria: 'Open mandjie, {count} items',
   addedProductToCart: '{name} by mandjie gevoeg',
   loadingCart: 'Laai mandjie…',
@@ -650,6 +656,8 @@ const ZU: LangTable = {
   subtotal: 'Isamba esingaphansi',
   checkoutButton: 'Qeda ukukhokha',
   openCartAria: 'Vula ikalishi',
+  themeToDark: 'Shintshela kumodi emnyama',
+  themeToLight: 'Shintshela kumodi ekhanyayo',
   openCartWithCountAria: 'Vula ikalishi, izinto ezingu-{count}',
   addedProductToCart: 'Kungenwe i-{name} ekalishini',
   loadingCart: 'Kulayishwa ikalishi…',
@@ -860,6 +868,8 @@ const XH: LangTable = {
   subtotal: 'Isixa esingezantsi',
   checkoutButton: 'Gqiba ukuhlawula',
   openCartAria: 'Vula ikalishi',
+  themeToDark: 'Tshintshela kumodi emnyama',
+  themeToLight: 'Tshintshela kumodi ekhanyayo',
   openCartWithCountAria: 'Vula ikalishi, izinto ezingu-{count}',
   addedProductToCart: 'Yongezwe i-{name} ekalishini',
   loadingCart: 'Iyalayisha ikalishi…',

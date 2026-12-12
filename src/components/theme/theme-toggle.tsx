@@ -3,21 +3,27 @@
 import { Moon, Sun } from 'lucide-react';
 import { useTheme } from './theme-provider';
 import { cn } from '@/lib/utils';
+import { useStorefrontLang } from '@/lib/i18n/storefront-lang-context';
+import { sfString } from '@/lib/i18n/storefront-ui';
 
 export function ThemeToggle({
   className,
   compact,
-  ariaLabelLight = 'Switch to light mode',
-  ariaLabelDark = 'Switch to dark mode',
+  ariaLabelLight,
+  ariaLabelDark,
 }: {
   className?: string;
   /** Slightly larger 44px touch target (e.g. onboarding mobile header). */
   compact?: boolean;
+  /** Explicit labels (onboarding chat). Otherwise the storefront language (sfString) is used. */
   ariaLabelLight?: string;
   ariaLabelDark?: string;
 }) {
   const { resolvedDark, toggleTheme } = useTheme();
-  const label = resolvedDark ? ariaLabelLight : ariaLabelDark;
+  const lang = useStorefrontLang();
+  const label = resolvedDark
+    ? (ariaLabelLight ?? sfString(lang, 'themeToLight'))
+    : (ariaLabelDark ?? sfString(lang, 'themeToDark'));
 
   return (
     <button
