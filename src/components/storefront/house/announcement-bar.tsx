@@ -31,16 +31,19 @@ export function AnnouncementBar({ config }: { config: SiteConfig }) {
   }
 
   return (
-    <div className="border-b border-[var(--border)] bg-[var(--accent-soft)]">
-      <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-1.5 text-[10px] sm:text-xs text-[var(--foreground)]">
+    <div
+      data-testid="storefront-announcement-bar"
+      className="relative border-b border-[var(--border)] bg-[var(--accent-soft)]"
+    >
+      <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-4 py-0.5 text-xs text-[var(--foreground)] sm:gap-3">
         <p className="min-w-0 flex-1 truncate font-medium">{message}</p>
-        <div className="flex shrink-0 items-center gap-3">
-          <nav className="hidden items-center gap-4 sm:flex">
+        <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+          <nav className="flex items-center gap-3 sm:gap-4">
             {utility.map((link) => (
               <Link
                 key={link.href}
                 href={link.href}
-                className="inline-flex min-h-6 min-w-6 items-center justify-center font-medium text-[var(--muted)] hover:text-[var(--foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
+                className="inline-flex min-h-6 min-w-6 items-center justify-center font-medium text-[var(--foreground)] hover:text-[var(--foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
               >
                 {link.label}
               </Link>
@@ -50,7 +53,7 @@ export function AnnouncementBar({ config }: { config: SiteConfig }) {
             type="button"
             data-testid="storefront-announcement-dismiss"
             aria-label={sfString(lang, 'announcementDismiss')}
-            className="flex h-11 w-11 shrink-0 items-center justify-center rounded text-[var(--muted)] hover:bg-[var(--surface)] hover:text-[var(--foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
+            className="flex h-8 w-8 shrink-0 items-center justify-center rounded text-[var(--muted)] hover:bg-[var(--surface)] hover:text-[var(--foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
             onClick={() => {
               localStorage.setItem(dismissKey(slug), '1');
               setDismissed(true);
@@ -68,14 +71,17 @@ export function UtilityBarRow({ config }: { config: SiteConfig }) {
   const utility = utilityBarLinks(config);
   if (!utility.length) return null;
   return (
-    <div className="border-b border-[var(--border)] bg-[var(--accent-soft)]">
-      <div className="mx-auto flex max-w-6xl justify-end px-4 py-1.5 text-[10px] sm:text-xs">
+    <div
+      data-testid="storefront-announcement-bar"
+      className="relative border-b border-[var(--border)] bg-[var(--accent-soft)]"
+    >
+      <div className="mx-auto flex max-w-6xl justify-end px-4 py-1 text-xs">
         <nav className="flex items-center gap-4">
           {utility.map((link) => (
             <Link
               key={link.href}
               href={link.href}
-              className="inline-flex min-h-6 min-w-6 items-center justify-center font-medium text-[var(--muted)] hover:text-[var(--foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
+              className="inline-flex min-h-6 min-w-6 items-center justify-center font-medium text-[var(--foreground)] hover:text-[var(--foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
             >
               {link.label}
             </Link>
