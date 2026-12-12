@@ -12,17 +12,17 @@ test.afterEach(() => {
 for (const width of [375, 390]) {
   test(`(M-bar) announcement/utility bar never covers page controls @${width}`, async ({ page }) => {
     const base = JSON.parse(readFileSync(fixture, 'utf8')) as Record<string, unknown>;
-    writeFileSync(
-      rootConfig,
-      JSON.stringify({ ...base, storefront: { announcementText: 'E2E promo — free shipping today' } }, null, 2)
-    );
     await page.setViewportSize({ width, height: 812 });
+    const slug = (base.companySlug as string) || 'demo-bakery';
+    await page.addInitScript((s) => {
+      localStorage.removeItem(`storefront-announcement-dismissed:${s}`);
+    }, slug);
     for (const route of ['/', '/shop', '/shop/sourdough-loaf', '/contact']) {
-      await page.goto(route);
-      await page.evaluate((slug) => {
-        localStorage.removeItem(`storefront-announcement-dismissed:${slug}`);
-      }, (base.companySlug as string) || 'demo-bakery');
-      await page.reload();
+      writeFileSync(
+        rootConfig,
+        JSON.stringify({ ...base, storefront: { announcementText: 'E2E promo — free shipping today' } }, null, 2)
+      );
+      await page.goto(route, { waitUntil: 'networkidle' });
       const bar = page.getByTestId('storefront-announcement-bar');
       await expect(bar).toBeVisible();
       const layout = await page.evaluate(() => {
