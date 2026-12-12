@@ -1091,8 +1091,9 @@ export function OnboardingApp() {
       { label: uiString(chatLang, 'companyName'), value: state.companyName },
       {
         label: uiString(chatLang, 'whatYouSell'),
-        value:
-          localizeOnboardingOption(state.whatYouSell ?? '', chatLang) || state.whatYouSell,
+        value: state.whatYouSell
+          ? localizeOnboardingOption(state.whatYouSell, chatLang) || state.whatYouSell
+          : state.whatYouSell,
       },
       { label: uiString(chatLang, 'contactEmail'), value: state.contactEmail },
       { label: uiString(chatLang, 'reviewPhone'), value: state.contactPhone },

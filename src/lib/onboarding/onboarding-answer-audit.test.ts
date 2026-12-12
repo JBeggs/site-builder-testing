@@ -48,3 +48,25 @@ test('ruleBasedAnswerFixes flags missing shop intro on commerce sites', () => {
   assert.ok(fixes.some((f) => f.field === 'pageContent.shop'));
   assert.ok(!fixes.some((f) => f.field === 'featureConsent.newsletter_signup'));
 });
+test('rule fixes use the wizard language for label, reason and current value', () => {
+  const fixes = ruleBasedAnswerFixes({ ...baseState(), chatLanguage: 'xh' });
+  const phone = fixes.find((f) => f.field === 'contactPhone');
+  assert.ok(phone);
+  assert.equal(phone.fieldLabel, 'Ifowuni yoqhagamshelwano');
+  assert.match(phone.reason, /Sebenzisa inombolo yaseMzantsi Afrika/);
+  const shop = fixes.find((f) => f.field === 'pageContent.shop');
+  assert.ok(shop);
+  assert.equal(shop.fieldLabel, 'Iphepha levenkile');
+  assert.doesNotMatch(`${shop.reason} ${shop.currentValue}`, /Missing|empty|Heading/);
+  for (const f of fixes) assert.doesNotMatch(f.fieldLabel, /^(Contact|Company|Owner|Feature)/);
+});
+
+test('page-copy and feature-choice notes carry no suggestion to accept', () => {
+  const fixes = ruleBasedAnswerFixes({
+    ...baseState(),
+    pageContent: { shop: { title: 'Shop', heading: 'Shop', intro: '' } },
+  });
+  const shop = fixes.find((f) => f.field === 'pageContent.shop');
+  assert.ok(shop);
+  assert.equal(shop.suggestedValue, '');
+});

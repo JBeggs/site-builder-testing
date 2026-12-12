@@ -12,17 +12,13 @@ test.afterEach(() => {
 for (const width of [375, 390]) {
   test(`(M-bar) announcement/utility bar never covers page controls @${width}`, async ({ page }) => {
     const base = JSON.parse(readFileSync(fixture, 'utf8')) as Record<string, unknown>;
+    writeFileSync(
+      rootConfig,
+      JSON.stringify({ ...base, storefront: { announcementText: 'E2E promo — free shipping today' } }, null, 2)
+    );
     await page.setViewportSize({ width, height: 812 });
-    const slug = (base.companySlug as string) || 'demo-bakery';
-    await page.addInitScript((s) => {
-      localStorage.removeItem(`storefront-announcement-dismissed:${s}`);
-    }, slug);
     for (const route of ['/', '/shop', '/shop/sourdough-loaf', '/contact']) {
-      writeFileSync(
-        rootConfig,
-        JSON.stringify({ ...base, storefront: { announcementText: 'E2E promo — free shipping today' } }, null, 2)
-      );
-      await page.goto(route, { waitUntil: 'networkidle' });
+      await page.goto(route);
       const bar = page.getByTestId('storefront-announcement-bar');
       await expect(bar).toBeVisible();
       const layout = await page.evaluate(() => {
@@ -43,6 +39,7 @@ for (const width of [375, 390]) {
       expect(layout.barPinned, `${route}: bar fixed/sticky`).toBe(false);
       expect(['fixed', 'sticky']).not.toContain(layout.headerPos);
 
+      // Scroll every visible control to just below the top edge: nothing may sit on top of it.
       const covered = await page.evaluate(() => {
         const out: string[] = [];
         const els = [...document.querySelectorAll('main a, main button, main input, main textarea, main select')]
@@ -106,12 +103,9 @@ for (const vp of [
   { width: 375, height: 667 },
 ]) {
   test(`(M-cookie) cookie notice never covers content or controls @${vp.width}x${vp.height}`, async ({ page }) => {
-    copyFileSync(fixture, rootConfig);
     await page.setViewportSize(vp);
     for (const route of ['/', '/shop', '/shop/sourdough-loaf', '/contact']) {
       await page.goto(route);
-      await page.evaluate(() => localStorage.removeItem('storefront_cookie_ack'));
-      await page.reload();
       const banner = page.getByTestId('storefront-cookie-banner').filter({ visible: true });
       await expect(banner, `${route}: banner shown`).toHaveCount(1);
       const position = await banner.evaluate((el) => getComputedStyle(el).position);
@@ -138,11 +132,8 @@ for (const vp of [
 test('(M-cookie) on a wide, tall screen the fixed notice reserves page space so the footer stays reachable', async ({
   page,
 }) => {
-  copyFileSync(fixture, rootConfig);
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto('/');
-  await page.evaluate(() => localStorage.removeItem('storefront_cookie_ack'));
-  await page.reload();
   const banner = page.getByTestId('storefront-cookie-banner').filter({ visible: true });
   await expect(banner).toHaveCount(1);
   expect(await banner.evaluate((el) => getComputedStyle(el).position)).toBe('fixed');

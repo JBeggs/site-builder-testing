@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { uiString } from '@/lib/i18n/onboarding-ui';
-import { SCRIPTED_CHAT_LANG_CODES } from '@/lib/i18n/scripted-chat-lang';
 import { shouldIgnoreForSlotFilling, slotFillingUserInput } from './onboarding-slot-input';
 import { emptyOnboardingState } from './types';
+import { uiString } from '@/lib/i18n/onboarding-ui';
+import { SCRIPTED_CHAT_LANG_CODES } from '@/lib/i18n/scripted-chat-lang';
 
 describe('onboarding slot input guards', () => {
   it('ignores password confirmation messages', () => {

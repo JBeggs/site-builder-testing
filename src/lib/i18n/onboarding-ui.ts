@@ -995,7 +995,7 @@ const af: Record<UiKey, string> = {
   productsCategoryPrompt:
     'In watter kategorie moet dit wees? Tik \'n naam (ons skep dit indien nodig) of tik Slaan oor.',
   productsPhotoPrompt:
-    'Opsionele produktfoto: tik Laai foto op, plak \'n https-skakel, of tik Slaan oor.',
+    'Opsionele produkfoto: tik Laai foto op, plak \'n https-skakel, of tik Slaan oor.',
   productsUploadPhoto: 'Laai produk-foto op',
   productsStockPrompt:
     'Opsioneel: noem voorraad of variante (bv. Groottes S/M/L), of tik Slaan oor.',
@@ -1053,7 +1053,7 @@ const af: Record<UiKey, string> = {
   imageErrorUploadBanner: 'Laai my banier op',
   logoUploadedChat: 'Logo opgelaai',
   bannerUploadedChat: 'Banier opgelaai',
-  productPhotoUploadedChat: 'Produktfoto opgelaai',
+  productPhotoUploadedChat: 'Produkfoto opgelaai',
   useUploadedLogo: 'Gebruik hierdie logo',
   useUploadedBanner: 'Gebruik hierdie banier',
   accountPasswordFieldHint: 'Gebruik die veilige wagwoordveld hieronder (nie die kletskassie nie).',

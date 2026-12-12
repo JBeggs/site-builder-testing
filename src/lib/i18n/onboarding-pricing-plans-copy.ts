@@ -4,7 +4,7 @@ import { AI_PLANS } from '@/config/ai-allowances';
 import type { ScriptedChatLang } from './scripted-chat-lang';
 import { customDomainYearlyPricesPlanLine } from './custom-domain-pricing-copy';
 import { formatPlanPriceLine } from '@/config/plan-display';
-import { formatZarAmount } from '@/config/zar-format';
+import { formatZaCount, formatZarAmount } from '@/config/zar-format';
 import type { BillingInterval } from '@/config/billing-checkout';
 
 function priceLabel(zar: number, lang: ScriptedChatLang): string {
@@ -93,7 +93,7 @@ export function pricingPlanCardLines(
       ],
       xh: [
         `Isayithi eyi-${f.maxSites}`,
-        `Ukufikelela kwimikhiqizo engu-${f.maxProducts}`,
+        `Ukufikelela kwiimveliso ezi-${f.maxProducts}`,
         'Idilesi yasimahla ye-webhu (your-site.vercel.app)',
         'I-checkout yekhalishi nge-WhatsApp okanye i-imeyile (akukho rhokhi yekhadi)',
         'Ukubhalisela incwadi yezindaba (ukhetho ekusetyweni)',
@@ -129,7 +129,7 @@ export function pricingPlanCardLines(
         'Isizinda sakho sikhethekileyo sithatha indawo yedilesi yasimahla ye-.vercel.app',
         customDomainYearlyPricesPlanLine('xh'),
         'Yoco-urhokho lwekhadi',
-        `${f.maxProducts} imikhiqizo`,
+        `${f.maxProducts} iimveliso`,
         'Ukubhalisela incwadi yezindaba (ukhetho ekusetyweni)',
         `${monthlyEdits} ukulungiswa nge-AI/inyanga`,
       ],
@@ -154,7 +154,7 @@ export function pricingPlanCardLines(
         'Okukhethwayo: Ukubhuka nge-Cal.com (ukhetha futhi uxhume)',
       ],
       xh: [
-        `Ukufikelela kwimikhiqizo engu-${f.maxProducts}`,
+        `Ukufikelela kwiimveliso ezi-${f.maxProducts}`,
         `${monthlyEdits} ukulungiswa nge-AI/inyanga`,
         'Ukhetho: Ukuthumela nge-Courier Guy (ukhetha kwaye udibanise)',
         'Ukhetho: Ukubhukisha nge-Cal.com (ukhetha kwaye udibanise)',
@@ -178,7 +178,7 @@ export function pricingPlanCardLines(
       ],
       xh: [
         `${monthlyEdits} ukulungiswa nge-AI/inyanga`,
-        `Ukufikelela kwimikhiqizo engu-${f.maxProducts}`,
+        `Ukufikelela kwiimveliso ezi-${f.maxProducts}`,
         'Imidibaniso ekhethwayo efana neGrow (Courier Guy, Cal.com — khetha uze udibanise)',
       ],
     },
@@ -191,19 +191,19 @@ export function pricingPlanCardLines(
       ],
       af: [
         'Volledige nuusuitgewer-werf (Beta)',
-        `${AI_PLANS.news.monthlyEdits.toLocaleString('en-US')} KI-redigeringe vir skryf, beelde en sosiaal`,
+        `${formatZaCount(AI_PLANS.news.monthlyEdits)} KI-redigeringe vir skryf, beelde en sosiaal`,
         'Afdelings, redakteurs en koerant-uitleg',
         'Ons mees volledige opsie vir uitgewers',
       ],
       zu: [
         'Isayithi sokushicilela izindaba (Beta)',
-        `${AI_PLANS.news.monthlyEdits.toLocaleString('en-US')} ukulungisa nge-AI kokubhala, izithombe nezokuxhumana`,
+        `${formatZaCount(AI_PLANS.news.monthlyEdits)} ukulungisa nge-AI kokubhala, izithombe nezokuxhumana`,
         'Izigaba, abahleli kunethayiphi yemagazini',
         'Inketho yethu ephelele kakhulu kubashicileli',
       ],
       xh: [
         'Isayithi sephephandaba eligcweleyo (Beta)',
-        `${AI_PLANS.news.monthlyEdits.toLocaleString('en-US')} ukulungiswa nge-AI kobhaliso, imifanekiso nezentlalo`,
+        `${formatZaCount(AI_PLANS.news.monthlyEdits)} ukulungiswa nge-AI kobhaliso, imifanekiso nezentlalo`,
         'Iimmeko, abahleli kunembonakalo yemagazini',
         'Inketho yethu epheleleyo kakhulu kwabapapashayo',
       ],

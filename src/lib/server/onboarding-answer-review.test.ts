@@ -72,4 +72,50 @@ describe('onboarding answer review', () => {
     assert.ok(result.proposals.some((p) => p.field === 'email' || p.field === 'contactEmail'));
     assert.ok(result.proposals.some((p) => p.suggestedValue === 'quality widgets'));
   });
+
+  function mockAi(fixes: unknown[]) {
+    process.env.AI_API_KEY = 'test-key';
+    process.env.AI_MODEL = 'test-model';
+    globalThis.fetch = (async () => ({
+      ok: true,
+      json: async () => ({ choices: [{ message: { content: JSON.stringify({ fixes }) } }] }),
+    })) as typeof fetch;
+  }
+
+  it('renders AI proposal label and reason in the wizard language, never English', async () => {
+    mockAi([
+      {
+        field: 'whatYouSell',
+        fieldLabel: 'What you sell',
+        currentValue: 'Iimveliso zase Afirka',
+        suggestedValue: 'Iimveliso zase Afrika',
+        reason: 'Spelling mistake in the product description',
+        kind: 'typo',
+      },
+    ]);
+    const state = { ...emptyOnboardingState(), chatLanguage: 'xh', companyName: 'Indlu', whatYouSell: 'Iimveliso zase Afirka' };
+    const result = await buildAnswerReviewProposals(state);
+    const fix = result.proposals.find((p) => p.field === 'whatYouSell');
+    assert.ok(fix);
+    assert.equal(fix.fieldLabel, 'Into oyithengisayo');
+    assert.match(fix.reason, /^Ukupela: Afirka → Afrika/);
+    assert.doesNotMatch(`${fix.fieldLabel} ${fix.reason}`, /What you sell|Spelling|mistake/);
+    assert.equal(fix.currentValue, 'Iimveliso zase Afirka');
+  });
+
+  it('uses the stored value as currentValue and drops unsupported or no-op AI fixes', async () => {
+    mockAi([
+      { field: 'password', suggestedValue: 'x', kind: 'other' },
+      { field: 'products.0.name', suggestedValue: 'x', kind: 'typo' },
+      { field: 'whatYouSell', suggestedValue: 'widgets', kind: 'other' },
+      { field: 'description', suggestedValue: '', kind: 'missing' },
+      { field: 'description', currentValue: 'made up', suggestedValue: 'Fine widgets', kind: 'other' },
+    ]);
+    const state = { ...emptyOnboardingState(), companyName: 'Acme', whatYouSell: 'widgets', description: 'Fyne widgets' };
+    const result = await buildAnswerReviewProposals(state);
+    const ai = result.proposals.filter((p) => p.source === 'ai');
+    assert.deepEqual(ai.map((p) => p.field), ['description']);
+    assert.equal(ai[0].currentValue, 'Fyne widgets');
+    assert.ok(result.debugNotes?.some((n) => /unsupported field "password"/.test(n)));
+  });
 });

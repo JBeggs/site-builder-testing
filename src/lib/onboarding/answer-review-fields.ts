@@ -1,4 +1,3 @@
-import type { UiKey } from '@/lib/i18n/onboarding-ui';
 import type { OnboardingState } from './types';
 
 /** Scalar free-text answers the review may correct (and that typos get propagated into). */
@@ -16,44 +15,21 @@ export const ANSWER_TEXT_FIELDS = [
 ] as const;
 export type AnswerTextField = (typeof ANSWER_TEXT_FIELDS)[number];
 
+const OTHER_FIELDS = ['email', 'contactEmail', 'contactPhone'] as const;
+const SOCIAL_KEYS = ['instagram', 'facebook', 'twitter', 'linkedin', 'tiktok', 'website'] as const;
+const PAGE_KEYS = ['about', 'contact', 'shop'] as const;
+
 export function isAnswerTextField(field: string): field is AnswerTextField {
   return (ANSWER_TEXT_FIELDS as readonly string[]).includes(field);
 }
 
-export type AnswerReviewFieldMeta = {
-  uiKey?: UiKey;
-};
-
-const PAGE_CONTENT_KEYS: Record<string, UiKey> = {
-  about: 'reviewPageAbout',
-  contact: 'reviewPageContact',
-  shop: 'reviewPageShop',
-};
-
-export function answerReviewUiKeyForField(field: string): UiKey | null {
-  const base: Record<string, UiKey> = {
-    companyName: 'companyName',
-    email: 'ownerEmail',
-    contactEmail: 'contactEmail',
-    contactPhone: 'reviewPhone',
-    whatYouSell: 'whatYouSell',
-    description: 'whatYouSell',
-    addressLine: 'address',
-    serviceArea: 'reviewServiceArea',
-    primaryCta: 'reviewPrimaryCta',
-    targetCustomers: 'reviewIdealCustomers',
-    toneOfVoice: 'reviewTone',
-    uniqueSellingPoints: 'reviewUnique',
-    openingHours: 'reviewHours',
-    featureConsent: 'reviewSectionFeatures',
-  };
-  if (base[field]) return base[field];
-  if (field.startsWith('social.')) return null;
-  if (field.startsWith('pageContent.')) {
-    const page = field.split('.')[1];
-    return PAGE_CONTENT_KEYS[page] ?? null;
-  }
-  return null;
+/** Every field path the answer review is allowed to propose a change for. */
+export function isAnswerReviewField(field: string): boolean {
+  if (isAnswerTextField(field)) return true;
+  if ((OTHER_FIELDS as readonly string[]).includes(field)) return true;
+  if (field.startsWith('social.')) return (SOCIAL_KEYS as readonly string[]).includes(field.slice(7));
+  if (field.startsWith('pageContent.')) return (PAGE_KEYS as readonly string[]).includes(field.slice(12));
+  return field === 'featureConsent' || field.startsWith('featureConsent.');
 }
 
 /** The value currently stored for a review field, as the string the proposal compares against. */
@@ -63,21 +39,12 @@ export function answerReviewFieldValue(state: OnboardingState, field: string): s
     return state[field]?.trim() ?? '';
   }
   if (field.startsWith('social.')) {
-    const key = field.slice(7) as keyof NonNullable<OnboardingState['social']>;
+    const key = field.slice(7) as (typeof SOCIAL_KEYS)[number];
     return state.social?.[key]?.trim() ?? '';
   }
   if (field.startsWith('pageContent.')) {
-    const page = field.slice(12) as 'about' | 'contact' | 'shop';
-    const hero = state.pageContent?.[page];
+    const hero = state.pageContent?.[field.slice(12) as (typeof PAGE_KEYS)[number]];
     return hero ? JSON.stringify(hero) : '';
   }
   return '';
-}
-
-export function isKnownAnswerReviewField(field: string): boolean {
-  if (field.startsWith('featureConsent.')) return true;
-  if (field.startsWith('social.')) return true;
-  return (
-    answerReviewUiKeyForField(field) !== null || field.startsWith('pageContent.')
-  );
 }

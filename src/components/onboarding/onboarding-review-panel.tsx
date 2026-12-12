@@ -50,7 +50,10 @@ import {
   launchPaymentsProviderLabels,
 } from '@/lib/onboarding/launch-payments-checklist';
 import { applySingleAnswerFix } from '@/lib/onboarding/apply-answer-fix';
-import { formatAnswerReviewProposalValue } from '@/lib/onboarding/onboarding-answer-review-values';
+import {
+  formatAnswerReviewProposalValue,
+  isAcceptableAnswerFix,
+} from '@/lib/onboarding/onboarding-answer-review-values';
 import {
   reviewFieldElementId,
   type ReviewFocusTarget,
@@ -457,13 +460,13 @@ function InlineSuggestion({
     <div className="rounded-lg border border-amber-200 bg-amber-50/90 p-3 text-sm dark:border-amber-900 dark:bg-amber-950/40">
       <p className="font-medium text-amber-950 dark:text-amber-100">{proposal.fieldLabel}</p>
       <p className="mt-1 text-amber-900/90 dark:text-amber-200/90">{proposal.reason}</p>
-      {proposal.suggestedValue && (
+      {isAcceptableAnswerFix(proposal) && (
         <p className="mt-1 text-xs text-[var(--muted)]">
           {uiString(lang, 'answerReviewSuggested')}:{' '}
           {formatAnswerReviewProposalValue(proposal.suggestedValue, proposal.field)}
         </p>
       )}
-      {proposal.suggestedValue && (
+      {isAcceptableAnswerFix(proposal) && (
         <Button type="button" size="sm" className="mt-2" variant="outline" onClick={onAccept}>
           {uiString(lang, 'reviewApplySuggestion')}
         </Button>

@@ -1,18 +1,4 @@
 import { canonicalizeOnboardingOption, localizeOnboardingOption } from '@/lib/i18n/onboarding-option-copy';
-
-/** Xhosa locative prefix for place names in customer-facing templates (e.g. Kapa → eKapa). */
-export function xhLocative(place: string): string {
-  const t = place.trim();
-  if (!t) return t;
-  if (/^e-/i.test(t)) return t;
-  if (/^e[A-Z]/.test(t)) return t;
-  const first = t.charAt(0);
-  const rest = t.slice(1);
-  if (first === first.toUpperCase() && /[A-Z]/.test(first)) {
-    return `e${first}${rest}`;
-  }
-  return `e${first.toLowerCase()}${rest}`;
-}
 import { asScriptedChatLang, type ScriptedChatLang } from '@/lib/i18n/scripted-chat-lang';
 
 export const NATIONWIDE_DELIVERY_OPTION = 'Nationwide delivery across South Africa';
@@ -53,7 +39,7 @@ export function serviceAreaAboutSentence(lang: string | undefined, area: string)
     // needs native speaker review
     zu: (place) => `Sisebenza e-${place} — kulula ukusifinyelela.`,
     // needs native speaker review
-    xh: (place) => `Sisebenza ${xhLocative(place)} — kulula ukufikelela kuthi.`,
+    xh: (place) => `Sisebenza e-${place} — kulula ukufikelela kuthi.`,
   };
   return free[code](localized);
 }
@@ -78,7 +64,7 @@ export function serviceAreaContactSentence(lang: string | undefined, area: strin
     // needs native speaker review
     zu: (place) => `Sihlinzeka e-${place}.`,
     // needs native speaker review
-    xh: (place) => `Sinikezela ${xhLocative(place)}.`,
+    xh: (place) => `Sinikezela kwi-${place}.`,
   };
   return free[code](localized);
 }
@@ -102,12 +88,13 @@ export function formatShopReadyCtaPhrase(lang: 'en' | 'af' | 'zu' | 'xh', cta: s
   };
   if (fixed[lower]) return fixed[lower][lang];
   const phrase = t.charAt(0).toLowerCase() + t.slice(1);
+  // Free-typed CTAs can't be conjugated safely outside English; quote them as the next step.
   return (
     {
       en: `Ready to ${phrase}?`,
-      af: `Gereed om ${phrase}?`,
-      zu: `Ukulungele uku-${phrase}?`,
-      xh: `Ukulungele uku-${phrase}?`,
+      af: `Jou volgende stap: ${t}.`,
+      zu: `Isinyathelo sakho esilandelayo: ${t}.`,
+      xh: `Inyathelo lakho elilandelayo: ${t}.`,
     }[lang]
   );
 }

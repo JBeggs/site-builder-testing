@@ -124,24 +124,6 @@ body {
   .media-placeholder {
     background-color: var(--image-placeholder);
   }
-
-  .cookie-wrap-inline {
-    position: relative;
-    z-index: 30;
-  }
-
-  .cookie-wrap-fixed {
-    position: fixed;
-    bottom: 0;
-    left: 0;
-    right: 0;
-    z-index: 60;
-    pointer-events: none;
-  }
-
-  .cookie-wrap-fixed > * {
-    pointer-events: auto;
-  }
 }
 
 input[type="color"] {
@@ -158,9 +140,9 @@ input[type="color"]::-webkit-color-swatch {
   border: none;
   border-radius: 4px;
 }
-
 /*
- * Cookie notice placement: in-flow bar on phones; fixed bottom bar only when wide and tall enough.
+ * Cookie notice placement. A fixed bottom bar only on screens that are both wide and tall enough
+ * to keep it clear of content; phones (portrait or landscape) get the in-flow bar at the page top.
  */
 .cookie-wrap-inline {
   display: block;

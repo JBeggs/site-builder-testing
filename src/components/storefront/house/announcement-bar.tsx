@@ -1,19 +1,18 @@
-'use client';
+"use client";
 
-import { useEffect, useState } from 'react';
-import Link from 'next/link';
-import { X } from 'lucide-react';
-import type { SiteConfig } from '@/lib/site-config';
-import { sfString, storefrontLang } from '@/lib/i18n/storefront-ui';
-import { announcementTextForSite } from '@/lib/storefront/storefront-settings';
-import { utilityBarLinks } from '@/lib/storefront/storefront-site';
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import { X } from "lucide-react";
+import type { SiteConfig } from "@/lib/site-config";
+import { announcementTextForSite } from "@/lib/storefront/storefront-settings";
+import { utilityBarLinks } from "@/lib/storefront/storefront-site";
+import { sfString, storefrontLang } from "@/lib/i18n/storefront-ui";
 
 function dismissKey(slug: string): string {
   return `storefront-announcement-dismissed:${slug}`;
 }
 
 export function AnnouncementBar({ config }: { config: SiteConfig }) {
-  const lang = storefrontLang(config);
   const slug = config.companySlug;
   const message = announcementTextForSite(config);
   const utility = utilityBarLinks(config);
@@ -21,7 +20,7 @@ export function AnnouncementBar({ config }: { config: SiteConfig }) {
 
   useEffect(() => {
     if (!slug) return;
-    setDismissed(localStorage.getItem(dismissKey(slug)) === '1');
+    setDismissed(localStorage.getItem(dismissKey(slug)) === "1");
   }, [slug]);
 
   if (!message && utility.length === 0) return null;
@@ -52,10 +51,10 @@ export function AnnouncementBar({ config }: { config: SiteConfig }) {
           <button
             type="button"
             data-testid="storefront-announcement-dismiss"
-            aria-label={sfString(lang, 'announcementDismiss')}
+            aria-label={sfString(storefrontLang(config), "announcementDismiss")}
             className="flex h-8 w-8 shrink-0 items-center justify-center rounded text-[var(--muted)] hover:bg-[var(--surface)] hover:text-[var(--foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
             onClick={() => {
-              localStorage.setItem(dismissKey(slug), '1');
+              localStorage.setItem(dismissKey(slug), "1");
               setDismissed(true);
             }}
           >

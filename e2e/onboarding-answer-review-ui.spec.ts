@@ -75,14 +75,16 @@ test('(AR1) answer review: no Accept on a note-only proposal; accepting a typo f
   const cards = panel.locator('div.rounded-lg.border');
   await expect(cards).toHaveCount(2);
 
+  // Note-only proposal: localized hint, no Accept / Reject.
   await expect(cards.nth(0).getByText('I-imeyile yoqhagamshelwano').first()).toBeVisible();
   await expect(cards.nth(0).getByTestId('answer-review-info-only')).toBeVisible();
   await expect(cards.nth(0).getByRole('button')).toHaveCount(0);
+  // Real suggestion: Accept + Reject.
   await expect(cards.nth(1).getByRole('button')).toHaveCount(2);
   await expect(panel).not.toContainText(/Accept|Reject|Contact email|About page/);
 
   await panel.getByTestId('answer-review-accept-all').click();
-  await panel.getByTestId('onboarding-answer-review-continue').click();
+  await panel.getByTestId('answer-review-continue').click();
 
   await expect
     .poll(

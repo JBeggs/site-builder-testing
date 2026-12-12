@@ -322,13 +322,13 @@ export const ONBOARDING_OPTION_TRANSLATIONS: Record<string, OptionRow> = {
     en: PRODUCTS_ADD_LATER_OPTION,
     af: 'Ek sal later produkte byvoeg',
     zu: 'Ngizongeza imikhiqizo kamuva',
-    xh: 'Ndiza kongeza imikhiqizo kamva',
+    xh: 'Ndiza kongeza iimveliso kamva',
   },
   [PRODUCTS_ADD_ANOTHER_OPTION]: {
     en: PRODUCTS_ADD_ANOTHER_OPTION,
     af: "Voeg nog 'n produk by",
     zu: 'Engeza omunye umkhiqizo',
-    xh: 'Yongeza omnye umkhiqizo',
+    xh: 'Yongeza enye imveliso',
   },
   [PRODUCTS_USE_DRAFT_DESCRIPTION_OPTION]: {
     en: PRODUCTS_USE_DRAFT_DESCRIPTION_OPTION,

@@ -11,7 +11,7 @@ export const xh: Record<UiKey, string> = {
   resetConfirmDialog:
     'Seta kwakhona isayithi yakho nge-R{fee} kanye? Siyaqala ukuseta ngokutsha. I-akhawunti, inkampani, iphulo kunye nesizinda siyagcinwa.',
   resetPendingMessage: 'Isicelo sokuseta kwakhona sithunyelwe — siyaqinisekisa intlawulo nokuseta kwakhona.',
-  resetRemoveProducts: 'Cima namkhiqizo wam',
+  resetRemoveProducts: 'Cima neemveliso zam',
   shiftEnterNewLine: 'Shift+Enter umjikelo omtsha',
   reviewTitle: 'Uphononongo lokugqibela',
   reviewSubtitle:
@@ -48,7 +48,7 @@ export const xh: Record<UiKey, string> = {
   placeholderContactEmail: 'abathengi@ishishini.co.za',
   placeholderContactPhone: '0XX XXX XXXX',
   placeholderSocialUrl: 'https://…',
-  placeholderProductName: 'Igama lomkhiqizo okanye inkonzo',
+  placeholderProductName: 'Igama lemveliso okanye lenkonzo',
   placeholderProductPrice: '199.00',
   placeholderProductDescription: 'Chaza ngemigca embalwa…',
   placeholderProductStock: 'Ukungafuneki — isitokhwe okanye iinguqu',
@@ -113,10 +113,10 @@ export const xh: Record<UiKey, string> = {
   socialInstagramIntent: 'Yongeza ikhonkco le-Instagram',
   socialUrlPrompt: 'Namathisela ikhonkco elipheleleyo (liqala nge-https://).',
   productsIntroPrompt:
-    'Yongeza into oyithengisayo kwivenkile yakho. Chwetheza igama lomkhiqizo, okanye cofa Ndiza kongeza imikhiqizo kamva.',
+    'Yongeza into oyithengisayo kwivenkile yakho. Chwetheza igama lemveliso, okanye cofa Ndiza kongeza iimveliso kamva.',
   productsIntroServicesPrompt:
-    'Yongeza inkonzo okanye ukubhukisha kwisayithi yakho. Chwetheza igama lenkonzo, okanye cofa Ndiza kongeza imikhiqizo kamva.',
-  productsNamePrompt: 'Libizwa nani eli mkhiqizo?',
+    'Yongeza inkonzo okanye ukubhukisha kwisayithi yakho. Chwetheza igama lenkonzo, okanye cofa Ndiza kongeza iimveliso kamva.',
+  productsNamePrompt: 'Ibizwa ngokuba yintoni le mveliso?',
   productsNameServicesPrompt: 'Lubizwa nani olu nqununu lenkonzo?',
   productsPricePrompt: 'Litsho malini kwi-ZAR (amanani kuphela, umz. 199 okanye 199.50)?',
   productsDescriptionPrompt: 'Chaza ngamagama akho (imivakalancinci embalwa).',
@@ -125,14 +125,14 @@ export const xh: Record<UiKey, string> = {
   productsCategoryPrompt:
     'Luhlobo luphi olufanele ukuba kulona? Chwetheza igama (siza lidalele) okanye ucofe Yeka.',
   productsPhotoPrompt:
-    'Ifoto yomkhiqizo engafunekiyo: cofa Layisha ifoto, namathisela i-https, okanye cofa Yeqa.',
-  productsUploadPhoto: 'Layisha ifoto yomkhiqizo',
+    'Ifoto yemveliso engafunekiyo: cofa Layisha ifoto, namathisela i-https, okanye cofa Yeqa.',
+  productsUploadPhoto: 'Layisha ifoto yemveliso',
   productsStockPrompt:
     'Ukungafuneki: bhala ubungakanani besitokhwe okanye iinguqu (umz. Usayizi S/M/L), okanye cofa Yeqa.',
-  productsAfterItemPrompt: 'Umkhiqizo ugcinwe. Yongeza omnye okanye gqiba ukuseta.',
-  productsAddLater: 'Ndiza kongeza imikhiqizo kamva',
-  productsDoneAdding: 'Ngigqibile ukongeza imikhiqizo',
-  productsAddAnother: 'Yongeza omnye umkhiqizo',
+  productsAfterItemPrompt: 'Imveliso igcinwe. Yongeza enye okanye ugqibe ukuseta.',
+  productsAddLater: 'Ndiza kongeza iimveliso kamva',
+  productsDoneAdding: 'Ndigqibile ukongeza iimveliso',
+  productsAddAnother: 'Yongeza enye imveliso',
   productsUseDraftDescription: 'Sebenzisa le nkcazo',
   moreLanguagesNeedAi:
     'Iilwimi ezininzi zisebenza ngokupheleleyo xa i-AI_API_KEY misiwe (umz. i-Google Gemini yasimahla). Sizakuqhubeka ngesiXhosa/ulimi olukhethiweyo xa i-AI ikhona.',
@@ -150,7 +150,7 @@ export const xh: Record<UiKey, string> = {
   planCheckoutNeedAccount:
     'Gcina i-imeyili nepaswedi yomnini kwi-Account tab ngaphambi kohlawulo.',
   planUpgradeProductHint:
-    'Thuthukisa iplani yakho ukuze wongeze imikhiqizo emininzi, okanye gqiba kamva.',
+    'Thuthukisa iplani yakho ukuze wongeze iimveliso ezininzi, okanye gqiba kamva.',
   changePlanButton: 'Tshintsha iplani',
   accountEmailPrompt: 'Yeyiphi i-imeyile esiyisebenzisele i-akhawunti yakho yomnini?',
   accountNamesPrompt: 'Yintoni igama lakho lokuqala nesibongo? (umz. Alex Johnson)',
@@ -206,7 +206,7 @@ export const xh: Record<UiKey, string> = {
   imageErrorUploadBanner: 'Layisha ibhanara yam',
   logoUploadedChat: 'Ilogo ilayishiwe',
   bannerUploadedChat: 'Ibhanara ilayishiwe',
-  productPhotoUploadedChat: 'Umfanekiso womkhiqizo ulayishiwe',
+  productPhotoUploadedChat: 'Umfanekiso wemveliso ulayishiwe',
   useUploadedLogo: 'Sebenzisa le logo',
   useUploadedBanner: 'Sebenzisa le bhanera',
   accountPasswordFieldHint: 'Sebenzisa indawo yephasiwedi ekhuselekileyo engezantsi (hayi ibhokisi yencoko).',

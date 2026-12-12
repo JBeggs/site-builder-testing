@@ -1,26 +1,18 @@
 import type { OnboardingState } from './types';
 import type { AnswerFixProposal } from './onboarding-answer-review-types';
-import {
-  isAcceptableAnswerFix,
-  pageHeroFromAnswerFixValue,
-} from './onboarding-answer-review-values';
+import { isAcceptableAnswerFix, pageHeroFromAnswerFixValue } from './onboarding-answer-review-values';
 import { propagateAnswerFix } from './answer-fix-propagate';
 import { isAnswerTextField } from './answer-review-fields';
 import { logAnswerReviewAcceptDiagnostics } from './onboarding-launch-diagnostics';
 
 function setByPath(state: OnboardingState, field: string, value: string): OnboardingState {
-  const next: OnboardingState = {
+  const next = {
     ...state,
     products: [...(state.products || [])],
     social: { ...(state.social || {}) },
   };
-  if (isAnswerTextField(field)) {
-    next[field] = value;
-    if (field === 'whatYouSell' || field === 'description') {
-      next.whatYouSell = value;
-      next.description = value;
-    }
-  } else if (field === 'email') next.email = value;
+  if (isAnswerTextField(field)) next[field] = value;
+  else if (field === 'email') next.email = value;
   else if (field === 'contactEmail') next.contactEmail = value;
   else if (field === 'contactPhone') next.contactPhone = value;
   else if (field.startsWith('social.')) {
@@ -31,13 +23,16 @@ function setByPath(state: OnboardingState, field: string, value: string): Onboar
     const pageKey = field.split('.')[1] as 'about' | 'contact' | 'shop';
     const existing = next.pageContent?.[pageKey];
     const parsed = pageHeroFromAnswerFixValue(field, value, existing);
-    if (!parsed) return state;
-    next.pageContent = { ...next.pageContent, [pageKey]: parsed };
-    if (pageKey === 'about' && parsed.intro?.trim()) next.aboutContent = parsed.intro;
+    if (parsed) {
+      next.pageContent = { ...next.pageContent, [pageKey]: parsed };
+      // The published About body (content/about.md) comes from aboutContent — keep it in step,
+      // same as editing the About intro in the review panel.
+      if (pageKey === 'about' && parsed.intro?.trim()) next.aboutContent = parsed.intro;
+      return next;
+    }
+    return state;
   } else if (field === 'featureConsent.newsletter_signup') {
     next.featureConsent = { ...next.featureConsent, newsletter_signup: false };
-  } else {
-    return state;
   }
   return next;
 }
@@ -45,6 +40,7 @@ function setByPath(state: OnboardingState, field: string, value: string): Onboar
 function applyFix(state: OnboardingState, p: AnswerFixProposal): OnboardingState {
   const changed = setByPath(state, p.field, p.suggestedValue);
   if (changed === state) return state;
+  // Carry the same correction into every other place this text was copied to.
   return propagateAnswerFix(changed, p.currentValue, p.suggestedValue);
 }
 

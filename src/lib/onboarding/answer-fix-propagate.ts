@@ -1,68 +1,5 @@
 import type { OnboardingState, PageHeroContent } from './types';
 import { ANSWER_TEXT_FIELDS } from './answer-review-fields';
-import { pageHeroFromAnswerFixValue } from './onboarding-answer-review-values';
-
-function replaceBusinessNameInHero(
-  hero: PageHeroContent | undefined,
-  oldName: string,
-  newName: string
-): PageHeroContent | undefined {
-  if (!hero || !oldName || oldName === newName) return hero;
-  const next = { ...hero };
-  if (next.heading?.includes(oldName)) {
-    next.heading = next.heading.split(oldName).join(newName);
-  }
-  if (next.intro?.includes(oldName)) {
-    next.intro = next.intro.split(oldName).join(newName);
-  }
-  if (next.title?.includes(oldName)) {
-    next.title = next.title.split(oldName).join(newName);
-  }
-  return next;
-}
-
-/** Sync dependent onboarding fields after a single answer-review fix is applied. */
-export function propagateAnswerFixSideEffects(
-  state: OnboardingState,
-  field: string,
-  value: string,
-  before: OnboardingState
-): OnboardingState {
-  let next: OnboardingState = { ...state };
-
-  if (field === 'whatYouSell' || field === 'description') {
-    const sell = value.trim();
-    next.whatYouSell = sell;
-    next.description = sell;
-  }
-
-  if (field === 'companyName') {
-    const oldName = before.companyName?.trim() || '';
-    const newName = value.trim();
-    if (oldName && newName && oldName !== newName) {
-      const pageContent = { ...next.pageContent };
-      for (const key of ['about', 'contact', 'shop'] as const) {
-        const updated = replaceBusinessNameInHero(pageContent[key], oldName, newName);
-        if (updated) pageContent[key] = updated;
-      }
-      next.pageContent = pageContent;
-      if (next.aboutContent?.includes(oldName)) {
-        next.aboutContent = next.aboutContent.split(oldName).join(newName);
-      }
-    }
-  }
-
-  if (field.startsWith('pageContent.')) {
-    const pageKey = field.split('.')[1] as 'about' | 'contact' | 'shop';
-    const existing = before.pageContent?.[pageKey];
-    const parsed = pageHeroFromAnswerFixValue(field, value, existing);
-    if (parsed && pageKey === 'about' && parsed.intro?.trim()) {
-      next.aboutContent = parsed.intro.trim();
-    }
-  }
-
-  return next;
-}
 
 const WORD = /[\p{L}\p{M}\p{N}][\p{L}\p{M}\p{N}'’-]*/gu;
 
@@ -107,6 +44,9 @@ export function answerFixReplacements(from: string, to: string): [string, string
     if (removed.length && added.length) {
       let oldText = removed.join(' ');
       let newText = added.join(' ');
+      // Bantu-language noun prefixes attach to proper nouns (kwiAfirka, baseAfirka): when both
+      // sides carry the same lowercase prefix, correct the proper-noun stem so it also reaches
+      // the same name under other prefixes.
       const oldM = /^(\p{Ll}+)(\p{Lu}[\p{L}\p{M}'’-]*)$/u.exec(oldText);
       const newM = /^(\p{Ll}+)(\p{Lu}[\p{L}\p{M}'’-]*)$/u.exec(newText);
       if (oldM && newM && oldM[1] === newM[1]) {
@@ -141,6 +81,7 @@ function replaceAll(text: string, pairs: [string, string][]): string {
   let out = text;
   for (const [oldText, newText] of pairs) {
     const pattern = oldText.split(' ').map(escapeRegExp).join('\\s+');
+    // A capitalised stem (a proper noun) may follow a lowercase noun prefix: baseAfirka.
     const left = /^\p{Lu}/u.test(oldText) ? '(?<![\\p{Lu}\\p{N}])' : '(?<![\\p{L}\\p{M}\\p{N}])';
     out = out.replace(new RegExp(`${left}${pattern}(?![\\p{L}\\p{M}\\p{N}])`, 'gu'), newText);
   }
@@ -149,7 +90,8 @@ function replaceAll(text: string, pairs: [string, string][]): string {
 
 /**
  * After a reviewed value changes from `from` to `to`, carry the same correction into every other
- * place that text was copied to.
+ * place that text was copied to: the business answers, the drafted page copy, the published About
+ * body and the product text. Exact matches of the whole old value are replaced as well.
  */
 export function propagateAnswerFix(
   state: OnboardingState,

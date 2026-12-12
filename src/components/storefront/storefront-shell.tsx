@@ -186,9 +186,7 @@ export function StorefrontShell({
               />
               {searchQuery ? (
                 <p className="mb-4 text-sm text-[var(--muted)]">
-                  {sfString(storefrontLang(config), 'shopSearchResultsFor', {
-                    query: searchParams.get('q') || '',
-                  })}
+                  {sfString(storefrontLang(config), 'shopSearchResultsFor', { q: searchParams.get('q') ?? '' })}
                   {' · '}
                   <Link href="/shop" className="text-[var(--accent)] underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]">
                     {sfString(storefrontLang(config), 'shopClearSearch')}
@@ -307,10 +305,7 @@ function ContactSection({
   const uiLang = storefrontLang(config);
   const greeting = resolveStorefrontPageHero(config, 'contact');
   const waHref = config.contact.phone
-    ? whatsappOrderHref(
-        config.contact.phone,
-        sfString(uiLang, 'contactWhatsAppGreeting', { name: config.name })
-      )
+    ? whatsappOrderHref(config.contact.phone, sfString(uiLang, 'contactWhatsAppGreeting', { name: config.name }))
     : null;
   const mailHref = config.contact.email
     ? mailtoOrderHref(config.contact.email, `Question for ${config.name}`)

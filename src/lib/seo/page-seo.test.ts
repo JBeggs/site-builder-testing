@@ -8,8 +8,8 @@ import {
   productIncludedInSitemap,
   resolveProductSeo,
   resolveStaticPageSeo,
-  sitemapPathsForConfig,
   defaultDescriptionForPage,
+  sitemapPathsForConfig,
 } from './page-seo';
 import { buildStorefrontMetadata } from './page-seo';
 
@@ -175,17 +175,20 @@ describe('page seo', () => {
     assert.ok(meta.openGraph?.images?.length);
   });
 
-  it('uses localized page labels in default descriptions (not raw page ids)', () => {
-    const desc = defaultDescriptionForPage(base, 'faq');
-    assert.match(desc, /Bakery Co/);
-    assert.doesNotMatch(desc, /— faq$/);
-    assert.match(desc, /FAQ/);
-  });
-
   it('omits disabled policy routes from sitemap', () => {
     const paths = sitemapPathsForConfig(base);
     assert.ok(paths.includes('/'));
     assert.ok(paths.includes('/contact'));
     assert.ok(!paths.includes('/shipping'));
+  });
+
+  it('policy page fallback description uses the localized page label, not the route id', () => {
+    const xh = { ...base, preferredLanguage: 'xh' };
+    for (const id of ['faq', 'shipping', 'returns', 'terms', 'privacy'] as const) {
+      const d = defaultDescriptionForPage(xh, id);
+      assert.ok(!new RegExp(`— ${id}$`).test(d), `${id}: ${d}`);
+      assert.ok(d.startsWith('Bakery Co'), d);
+    }
+    assert.equal(defaultDescriptionForPage(xh, 'shipping'), 'Bakery Co — Ukuthumela');
   });
 });

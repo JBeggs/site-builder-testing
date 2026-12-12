@@ -156,6 +156,16 @@ export type SfKey =
   | 'productBadgeNew'
   | 'productQuickAddAria'
   | 'productViewAria'
+  | 'shopSearchResultsFor'
+  | 'announcementDismiss'
+  | 'signupTitle'
+  | 'signupIntro'
+  | 'signupHaveAccount'
+  | 'signupSubmitting'
+  | 'signupFailed'
+  | 'shopClearSearch'
+  | 'shopFilterAll'
+  | 'contactWhatsAppGreeting'
   | 'accountSignIn'
   | 'accountSignUp'
   | 'accountSignOut'
@@ -166,22 +176,6 @@ export type SfKey =
   | 'searchProductsPlaceholder'
   | 'searchProductsAria'
   | 'searchSubmit'
-  | 'shopSearchResultsFor'
-  | 'shopClearSearch'
-  | 'shopFilterAll'
-  | 'contactWhatsAppGreeting'
-  | 'announcementDismiss'
-  | 'signupTitle'
-  | 'signupSubtitle'
-  | 'signupCompanyName'
-  | 'signupFirstName'
-  | 'signupLastName'
-  | 'signupEmail'
-  | 'signupPassword'
-  | 'signupConfirmPassword'
-  | 'signupSubmit'
-  | 'signupHaveAccount'
-  | 'signupLoginLink'
   | 'shopNoProductsMatch'
   | 'shopProductResultsSr'
   | 'shopAllProductsSr'
@@ -369,6 +363,16 @@ const EN: LangTable = {
   productBadgeNew: 'New',
   productQuickAddAria: 'Quick add {name}',
   productViewAria: 'View product',
+  shopSearchResultsFor: 'Showing results for “{q}”',
+  announcementDismiss: 'Dismiss announcement',
+  signupTitle: 'Create your account',
+  signupIntro: 'Shop faster and view order history.',
+  signupHaveAccount: 'Already have an account?',
+  signupSubmitting: 'Creating account…',
+  signupFailed: 'Sign up failed',
+  shopClearSearch: 'Clear search',
+  shopFilterAll: 'All',
+  contactWhatsAppGreeting: 'Hi {name}, I have a question.',
   accountSignIn: 'Sign in',
   accountSignUp: 'Sign up',
   accountSignOut: 'Sign out',
@@ -379,22 +383,6 @@ const EN: LangTable = {
   searchProductsPlaceholder: 'Search products',
   searchProductsAria: 'Search products',
   searchSubmit: 'Search',
-  shopSearchResultsFor: 'Showing results for "{query}"',
-  shopClearSearch: 'Clear search',
-  shopFilterAll: 'All',
-  contactWhatsAppGreeting: 'Hi {name}, I have a question.',
-  announcementDismiss: 'Dismiss announcement',
-  signupTitle: 'Create account',
-  signupSubtitle: 'Register to shop and manage orders.',
-  signupCompanyName: 'Business name',
-  signupFirstName: 'First name',
-  signupLastName: 'Last name',
-  signupEmail: 'Email',
-  signupPassword: 'Password',
-  signupConfirmPassword: 'Confirm password',
-  signupSubmit: 'Create account',
-  signupHaveAccount: 'Already have an account?',
-  signupLoginLink: 'Sign in',
   shopNoProductsMatch: 'No products match your filters yet.',
   shopProductResultsSr: 'Product results',
   shopAllProductsSr: 'All products',
@@ -584,6 +572,16 @@ const AF: LangTable = {
   productBadgeNew: 'Nuut',
   productQuickAddAria: 'Voeg vinnig {name} by',
   productViewAria: 'Bekyk produk',
+  shopSearchResultsFor: 'Resultate vir “{q}”',
+  announcementDismiss: 'Maak aankondiging toe',
+  signupTitle: 'Skep jou rekening',
+  signupIntro: 'Koop vinniger en sien jou bestelgeskiedenis.',
+  signupHaveAccount: 'Het jy reeds ’n rekening?',
+  signupSubmitting: 'Skep rekening…',
+  signupFailed: 'Registrasie het misluk',
+  shopClearSearch: 'Vee soektog uit',
+  shopFilterAll: 'Alles',
+  contactWhatsAppGreeting: 'Hallo {name}, ek het ’n vraag.',
   accountSignIn: 'Meld aan',
   accountSignUp: 'Registreer',
   accountSignOut: 'Meld af',
@@ -594,22 +592,6 @@ const AF: LangTable = {
   searchProductsPlaceholder: 'Soek produkte',
   searchProductsAria: 'Soek produkte',
   searchSubmit: 'Soek',
-  shopSearchResultsFor: 'Resultate vir "{query}"',
-  shopClearSearch: 'Maak soektog skoon',
-  shopFilterAll: 'Alles',
-  contactWhatsAppGreeting: 'Hallo {name}, ek het ’n vraag.',
-  announcementDismiss: 'Sluit aankondiging',
-  signupTitle: 'Skep rekening',
-  signupSubtitle: 'Registreer om te koop en bestellings te bestuur.',
-  signupCompanyName: 'Besigheidsnaam',
-  signupFirstName: 'Voornaam',
-  signupLastName: 'Van',
-  signupEmail: 'E-pos',
-  signupPassword: 'Wagwoord',
-  signupConfirmPassword: 'Bevestig wagwoord',
-  signupSubmit: 'Skep rekening',
-  signupHaveAccount: 'Het jy reeds ’n rekening?',
-  signupLoginLink: 'Meld aan',
   shopNoProductsMatch: 'Geen produkte pas nog by jou filters nie.',
   shopProductResultsSr: 'Produkresultate',
   shopAllProductsSr: 'Alle produkte',
@@ -800,6 +782,16 @@ const ZU: LangTable = {
   productBadgeNew: 'Okusha',
   productQuickAddAria: 'Engeza ngokushesha i-{name}',
   productViewAria: 'Buka umkhiqizo',
+  shopSearchResultsFor: 'Imiphumela ka-“{q}”',
+  announcementDismiss: 'Vala isimemezelo',
+  signupTitle: 'Dala i-akhawunti yakho',
+  signupIntro: 'Thenga ngokushesha futhi ubone umlando wama-oda.',
+  signupHaveAccount: 'Usunayo i-akhawunti?',
+  signupSubmitting: 'Kudalwa i-akhawunti…',
+  signupFailed: 'Ukubhalisa kwehlulekile',
+  shopClearSearch: 'Sula ukusesha',
+  shopFilterAll: 'Konke',
+  contactWhatsAppGreeting: 'Sawubona {name}, nginombuzo.',
   accountSignIn: 'Ngena',
   accountSignUp: 'Bhalisa',
   accountSignOut: 'Phuma',
@@ -810,22 +802,6 @@ const ZU: LangTable = {
   searchProductsPlaceholder: 'Sesha imikhiqizo',
   searchProductsAria: 'Sesha imikhiqizo',
   searchSubmit: 'Sesha',
-  shopSearchResultsFor: 'Iziphumo ze-"{query}"',
-  shopClearSearch: 'Sula ukusesha',
-  shopFilterAll: 'Konke',
-  contactWhatsAppGreeting: 'Sawubona {name}, nginesibuzo.',
-  announcementDismiss: 'Vala isaziso',
-  signupTitle: 'Dala i-akhawunti',
-  signupSubtitle: 'Bhalisa ukuze uthenge futhi ulawule ama-oda.',
-  signupCompanyName: 'Igama lebhizinisi',
-  signupFirstName: 'Igama',
-  signupLastName: 'Isibongo',
-  signupEmail: 'I-imeyili',
-  signupPassword: 'Iphasiwedi',
-  signupConfirmPassword: 'Qinisekisa iphasiwedi',
-  signupSubmit: 'Dala i-akhawunti',
-  signupHaveAccount: 'Usuvele une-akhawunti?',
-  signupLoginLink: 'Ngena',
   shopNoProductsMatch: 'Ayikho imikhiqizo efana nezihlungi zakho okwamanje.',
   shopProductResultsSr: 'Imiphumela yemikhiqizo',
   shopAllProductsSr: 'Yonke imikhiqizo',
@@ -851,7 +827,7 @@ const XH: LangTable = {
   ...EN,
   defaultAnnouncementText:
     'Oda ukuze kusitekwe okanye ku-WhatsApp — jonga ivili uze usithinte nanini na.',
-  homeHeroDefaultHeading: 'Fumanisa ukuba yintoni eyenza i-{name} ibe xfanelileyo ixesha lakho',
+  homeHeroDefaultHeading: 'Fumanisa ukuba kutheni i-{name} ifanele ixesha lakho',
   homeHeroDefaultHeadingNoName: 'Wamkelekile kwivenkile yethu',
   homeHeroDefaultSubline:
     'Iimveliso ezikhethiweyo, uku-oda okulula, nenkxaso enobubele xa uyifuna.',
@@ -1016,6 +992,16 @@ const XH: LangTable = {
   productBadgeNew: 'Entsha',
   productQuickAddAria: 'Yongeza ngokukhawuleza i-{name}',
   productViewAria: 'Jonga imveliso',
+  shopSearchResultsFor: 'Iziphumo zika-“{q}”',
+  announcementDismiss: 'Vala isaziso',
+  signupTitle: 'Yenza i-akhawunti yakho',
+  signupIntro: 'Thenga ngokukhawuleza kwaye ubone imbali yee-odolo zakho.',
+  signupHaveAccount: 'Sele unayo i-akhawunti?',
+  signupSubmitting: 'Kwenziwa i-akhawunti…',
+  signupFailed: 'Ukubhalisa akuphumelelanga',
+  shopClearSearch: 'Cima ukukhangela',
+  shopFilterAll: 'Zonke',
+  contactWhatsAppGreeting: 'Molo {name}, ndinombuzo.',
   accountSignIn: 'Ngena',
   accountSignUp: 'Bhalisa',
   accountSignOut: 'Phuma',
@@ -1026,22 +1012,6 @@ const XH: LangTable = {
   searchProductsPlaceholder: 'Khangela iimveliso',
   searchProductsAria: 'Khangela iimveliso',
   searchSubmit: 'Khangela',
-  shopSearchResultsFor: 'Iziphumo ze-"{query}"',
-  shopClearSearch: 'Cima ukukhangela',
-  shopFilterAll: 'Zonke',
-  contactWhatsAppGreeting: 'Molo {name}, ndinesibuzo.',
-  announcementDismiss: 'Vala isaziso',
-  signupTitle: 'Yenza iakhawunti',
-  signupSubtitle: 'Bhalisa ukuze uthenge kwaye ulawule ii-odolo.',
-  signupCompanyName: 'Igama leshishini',
-  signupFirstName: 'Igama',
-  signupLastName: 'Ifani',
-  signupEmail: 'I-imeyile',
-  signupPassword: 'Iphasewedi',
-  signupConfirmPassword: 'Qinisekisa iphasewedi',
-  signupSubmit: 'Yenza iakhawunti',
-  signupHaveAccount: 'Sele unayo iakhawunti?',
-  signupLoginLink: 'Ngena',
   shopNoProductsMatch: 'Akukho mveliso ifanelana nezihluzi zakho okwangoku.',
   shopProductResultsSr: 'Iziphumo zemveliso',
   shopAllProductsSr: 'Zonke iimveliso',

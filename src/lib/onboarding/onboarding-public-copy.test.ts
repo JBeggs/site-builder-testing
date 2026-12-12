@@ -2,11 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { draftPageHero } from './onboarding-page-content';
 import { emptyOnboardingState } from './types';
-import {
-  formatShopReadyCtaPhrase,
-  isDeliveryScopeAreaLabel,
-  xhLocative,
-} from './onboarding-public-copy';
+import { formatShopReadyCtaPhrase, isDeliveryScopeAreaLabel } from './onboarding-public-copy';
 
 describe('onboarding public copy', () => {
   it('does not paste About notes into intro', () => {
@@ -56,27 +52,26 @@ describe('onboarding public copy', () => {
     assert.doesNotMatch(shop.intro, /Ready to Shop now\?/);
     assert.equal(formatShopReadyCtaPhrase('en', 'Shop now'), 'Ready to shop?');
   });
+});
 
-  it('xhLocative prefixes place names for Xhosa footer templates', () => {
-    assert.equal(xhLocative('Kapa'), 'eKapa');
-    assert.equal(xhLocative('eKapa'), 'eKapa');
-    const state = {
-      ...emptyOnboardingState(),
-      companyName: 'Sunrise',
-      chatLanguage: 'xh' as const,
-      whatYouSell: 'Bread',
-      serviceArea: 'Kapa',
-      contextSkipped: {
-        target_customers: true,
-        tone: true,
-        usp: true,
-        hours: true,
-        social: true,
-        cta: true,
-      },
-    };
-    const about = draftPageHero(state, 'about');
-    assert.match(about.intro, /eKapa/);
-    assert.doesNotMatch(about.intro, /e-Kapa/);
+describe('isiXhosa drafted page copy (retest6)', () => {
+  const st = {
+    ...emptyOnboardingState(),
+    chatLanguage: 'xh',
+    companyName: 'Green Co',
+    whatYouSell: 'Home & garden',
+    primaryCta: 'Thenga ngoku',
+  } as Parameters<typeof draftPageHero>[0];
+  it('localizes what-you-sell and contracts the locative', () => {
+    const about = draftPageHero(st, 'about').intro;
+    assert.ok(!about.includes('Home & garden'), about);
+    assert.ok(about.includes('igxile kwikhaya negadi'), about);
+  });
+  it('maps a typed localized CTA back to the canonical phrase', () => {
+    const shop = draftPageHero(st, 'shop');
+    assert.ok(shop.intro.includes('Ukulungele ukuthenga?'), shop.intro);
+    assert.ok(!shop.intro.includes('uku-thenga'), shop.intro);
+    assert.equal(shop.heading, 'Iimveliso ezivela ku-Green Co');
   });
 });
+

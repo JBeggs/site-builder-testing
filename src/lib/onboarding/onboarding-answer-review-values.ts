@@ -55,9 +55,7 @@ export function pageHeroFromAnswerFixValue(
 }
 
 /** Only a proposal with a real, different suggestion can be accepted; the rest are notes. */
-export function isAcceptableAnswerFix(
-  p: Pick<AnswerFixProposal, 'suggestedValue' | 'currentValue' | 'field'>
-): boolean {
+export function isAcceptableAnswerFix(p: Pick<AnswerFixProposal, 'suggestedValue' | 'currentValue' | 'field'>): boolean {
   if (p.field === 'featureConsent') return false;
   const suggested = p.suggestedValue.trim();
   return suggested !== '' && suggested !== p.currentValue.trim();

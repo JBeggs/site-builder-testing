@@ -24,7 +24,7 @@ export function HouseCookieBanner({
   lang,
 }: {
   showPrivacyLink: boolean;
-  /** Below sm: inline at page top. sm+: fixed bottom with body padding. */
+  /** Phones (any orientation): inline at page top. Wide and tall screens: fixed bottom with page padding. */
   placement?: 'fixed' | 'inline';
   lang?: string | null;
 }) {

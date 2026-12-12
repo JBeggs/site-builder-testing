@@ -1,11 +1,13 @@
 import type { OnboardingState, PageHeroContent, PageContentKey } from './types';
 import { asScriptedChatLang, type ScriptedChatLang } from '@/lib/i18n/scripted-chat-lang';
-import { localizeOnboardingOption } from '@/lib/i18n/onboarding-option-copy';
+import {
+  canonicalizeOnboardingOption,
+  localizeOnboardingOption,
+} from '@/lib/i18n/onboarding-option-copy';
 import {
   formatShopReadyCtaPhrase,
   serviceAreaAboutSentence,
   serviceAreaContactSentence,
-  xhLocative,
 } from './onboarding-public-copy';
 
 export const PAGE_CONTENT_SKIP = 'Skip';
@@ -49,9 +51,9 @@ export function pageContentPrompt(key: PageContentKey, lang: ScriptedChatLang): 
   };
   const body: Record<ScriptedChatLang, string> = {
     en: `Set the **{page}** title, hero heading, and intro. Type your own, tap **{write}** (free — we draft from what you told us, no AI edit), or **{skip}**.`,
-    af: `Stel die **{page}** titel, helde-opskrif en inleiding. Tik jou eie, of kies **{write}** (gratis — ons skryf van jou antwoorde, geen KI-redigering nie), of **{skip}**.`,
-    zu: `Setha **{page}** isihloko, isihloko se-hero nolayini. Thayipha okwakho, noma khetha **{write}** (mahhala — sidala ngokusuka ezimpendulweni zakho, akukho ukuhlela kwe-AI), noma **{skip}**.`,
-    xh: `Misela **{page}** isihloko, isihloko se-hero nentshayelelo. Chwetheza eyakho, cofa **{write}** (simahla — sidala ngokusuka kwiimpendulo zakho, akukho ukuhlela kwe-AI), okanye **{skip}**.`,
+    af: `Stel die **{page}** titel, helde-opskrif en inleiding. Tik jou eie, of kies **{write}** (gratis) of **{skip}**.`,
+    zu: `Setha **{page}** isihloko, isihloko se-hero nolayini. Thayipha okwakho, noma khetha **{write}** (mahhala) noma **{skip}**.`,
+    xh: `Misela **{page}** isihloko, isihloko se-hero nentshayelelo. Chwetheza eyakho, cofa **{write}** (simahla) okanye **{skip}**.`,
   };
   return body[lang]
     .replace('{page}', pageLabels[lang][key])
@@ -91,9 +93,11 @@ export function draftPageHero(
   const tone = state.toneOfVoice?.trim();
   const usp = state.uniqueSellingPoints?.trim();
   const customers = state.targetCustomers?.trim();
-  const ctaCanonical = state.primaryCta?.trim() || 'Get in touch';
+  // Typed CTAs may already be in the chat language ("Thenga ngoku"); map back to the canonical option.
+  const ctaCanonical = canonicalizeOnboardingOption(state.primaryCta?.trim() || 'Get in touch', lang);
   const area = state.serviceArea?.trim() || state.addressLine?.trim();
-  const sell = state.whatYouSell?.trim() || state.description?.trim();
+  const sellRaw = state.whatYouSell?.trim() || state.description?.trim();
+  const sell = sellRaw ? localizeOnboardingOption(sellRaw, lang) || sellRaw : undefined;
 
   if (key === 'about') {
     const introParts = aboutIntroParts(lang, {
@@ -125,9 +129,7 @@ export function draftPageHero(
     };
   }
 
-  const ctaForShop = localizedCtaInSentence(lang, ctaCanonical);
-  const sellLabel = sell ? localizeOnboardingOption(sell, lang) || sell : undefined;
-  const intro = shopIntroParts(lang, { name, sell: sellLabel, usp, cta: ctaForShop });
+  const intro = shopIntroParts(lang, { name, sell, usp, cta: ctaCanonical });
   return {
     title: state.siteMode === 'news' ? sectionsTitle(lang) : shopTitle(lang),
     heading:
@@ -185,7 +187,7 @@ function productsHeading(lang: ScriptedChatLang, name: string): string {
     en: `Products from ${name}`,
     af: `Produkte van ${name}`,
     zu: `Imikhiqizo evela ku-${name}`,
-    xh: `Imveliso ezivela ku-${name}`,
+    xh: `Iimveliso ezivela ku-${name}`,
   };
   return p[lang];
 }
@@ -213,11 +215,7 @@ function aboutIntroParts(
         `${p.name} focuses on ${p.sell.replace(/\.$/, '')}.`,
         `${p.name} fokus op ${p.sell.replace(/\.$/, '')}.`,
         `U-${p.name} ugxile ku-${p.sell.replace(/\.$/, '')}.`,
-        `I-${p.name} igxile ${
-          p.area?.trim() === p.sell.trim()
-            ? xhLocative(p.sell.replace(/\.$/, ''))
-            : `kwi-${p.sell.replace(/\.$/, '')}`
-        }.`
+        `I-${p.name} igxile ${xhLocative(p.sell.replace(/\.$/, ''))}.`
       ),
     p.customers &&
       s(
@@ -275,12 +273,25 @@ function contactIntroParts(
         `Your next step: ${ctaLabel}.`,
         `Jou volgende stap: ${ctaLabel}.`,
         `Isinyathelo sakho esilandelayo: ${ctaLabel}.`,
-        `Inyathelo yakho elandelayo: ${ctaLabel}.`
+        `Inyathelo lakho elilandelayo: ${ctaLabel}.`
       );
     })(),
   ]
     .filter(Boolean)
     .join(' ');
+}
+
+/** isiXhosa locative: kwi + ikhaya -> kwikhaya; otherwise kwi- + phrase (e.g. kwi-Home & garden). */
+function xhLocative(phrase: string): string {
+  const t = phrase.trim();
+  return /^[Ii][a-z]/.test(t)
+    ? `kw${t.charAt(0).toLowerCase()}${t.slice(1)}`
+    : `kwi-${t}`;
+}
+
+/** Nguni noun phrases mid-sentence start lowercase ("Ikhaya negadi" -> "ikhaya negadi"). */
+function lowerFirst(t: string): string {
+  return t ? t.charAt(0).toLowerCase() + t.slice(1) : t;
 }
 
 function shopIntroParts(
@@ -294,8 +305,8 @@ function shopIntroParts(
       s(
         `Browse ${p.sell} from ${p.name}.`,
         `Blaai deur ${p.sell} van ${p.name}.`,
-        `Buka ${p.sell} evela ku-${p.name}.`,
-        `Jonga ${p.sell} evela ku-${p.name}.`
+        `Buka ${lowerFirst(p.sell)} ku-${p.name}.`,
+        `Jonga ${lowerFirst(p.sell)} kwa-${p.name}.`
       ),
     p.usp && (p.usp.endsWith('.') ? p.usp : `${p.usp}.`),
     p.cta && formatShopReadyCtaPhrase(lang, p.cta.trim()),
