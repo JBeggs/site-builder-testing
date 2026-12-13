@@ -1,6 +1,46 @@
 import { z } from 'zod';
 import { storeLayoutSchema } from '@/lib/site-config-schema';
 
+const productId = z.string().uuid();
+
+/**
+ * One product change. Prices are never invented: a new product must carry the price the owner gave.
+ * An update names the product by id and sends only the fields that change; removal needs only the id.
+ */
+export const ownerProductChangeSchema = z.discriminatedUnion('action', [
+  z
+    .object({
+      action: z.literal('create'),
+      name: z.string().trim().min(1),
+      description: z.string().trim().min(1),
+      price: z.string().trim().min(1),
+      /** Photo link. A product needs this, or `useDefaultImage` when the owner chose a placeholder for now. */
+      imageUrl: z.string().url().optional(),
+      /** Only when the owner said to use a placeholder image for now. */
+      useDefaultImage: z.literal(true).optional(),
+    })
+    .refine((p) => p.imageUrl !== undefined || p.useDefaultImage === true, {
+      message: 'a new product needs imageUrl or useDefaultImage',
+      path: ['imageUrl'],
+    }),
+  z
+    .object({
+      action: z.literal('update'),
+      id: productId,
+      name: z.string().trim().min(1).optional(),
+      description: z.string().trim().min(1).optional(),
+      price: z.string().trim().min(1).optional(),
+    })
+    .refine((p) => p.name !== undefined || p.description !== undefined || p.price !== undefined, {
+      message: 'update needs at least one of name, description, price',
+      path: ['changes'],
+    }),
+  z.object({
+    action: z.literal('remove'),
+    id: productId,
+  }),
+]);
+
 export const ownerChangeSetSchema = z.object({
   summary: z.string().max(500),
   siteConfig: z
@@ -23,25 +63,14 @@ export const ownerChangeSetSchema = z.object({
       email: z.string().email().optional(),
     })
     .optional(),
-  products: z
-    .array(
-      z.object({
-        action: z.enum(['create', 'update']),
-        id: z.string().uuid().optional(),
-        name: z.string().min(1),
-        description: z.string().min(1),
-        price: z.string().min(1),
-        imageUrl: z.string().url().optional(),
-      })
-    )
-    .optional(),
+  products: z.array(ownerProductChangeSchema).optional(),
   articles: z
     .array(
       z.object({
         action: z.enum(['create']),
-        title: z.string().min(1),
+        title: z.string().trim().min(1),
         excerpt: z.string().max(500).optional(),
-        content: z.string().min(1),
+        content: z.string().trim().min(1),
         status: z.enum(['draft', 'published']).default('published'),
       })
     )

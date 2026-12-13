@@ -3,6 +3,7 @@ import { commitSiteConfigToRepo } from './site-publish';
 import {
   serverCreateArticle,
   serverCreateProduct,
+  serverDeleteProduct,
   serverGetCompany,
   serverListNewsCategories,
   serverPatchCompany,
@@ -55,12 +56,16 @@ export async function applyOwnerChangeSet(params: {
         category: categoryId,
       });
       productRefs.push({ id: created.id, slug: created.slug });
-    } else if (p.action === 'update' && p.id) {
+    } else if (p.action === 'update') {
       await serverPatchProduct(params.accessToken, params.companyId, p.id, {
-        name: p.name,
-        description: p.description,
-        price: p.price,
+        ...(p.name !== undefined ? { name: p.name } : {}),
+        ...(p.description !== undefined ? { description: p.description } : {}),
+        ...(p.price !== undefined ? { price: p.price } : {}),
       });
+    } else {
+      await serverDeleteProduct(params.accessToken, params.companyId, p.id);
+      const at = productRefs.findIndex((ref) => ref.id === p.id);
+      if (at >= 0) productRefs.splice(at, 1);
     }
   }
 

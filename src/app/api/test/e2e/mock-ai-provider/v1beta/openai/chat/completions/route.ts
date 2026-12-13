@@ -1,6 +1,86 @@
 import { NextResponse } from 'next/server';
 import { e2eTestRoutesAllowed } from '@/lib/server/e2e-test-routes';
 
+const UUID_A = '11111111-1111-4111-8111-111111111111';
+const UUID_B = '22222222-2222-4222-8222-222222222222';
+
+/**
+ * Canned owner-assistant model answers (no real AI call). Chosen by the owner's last message:
+ * - ends with "hockey sticks": an incomplete product (name only), answered by an app-built question;
+ * - "hockey sticks: R150 …": the complete answer to that question;
+ * - ends with "golf balls": the exact invalid output reported from the Brand tab (no summary, a "delete"
+ *   action the editor does not have, no prices);
+ * - mentions "golf balls at R": a valid change set (remove two products, add one with the owner's price);
+ * - "what you can do": a capabilities reply that already ends with the options hint, as the model was told to.
+ */
+function ownerAssistantCannedAnswer(lastUser: string): string | null {
+  const text = lastUser.trim();
+  // Incomplete answer: a create with only a name. The app (not the model) must turn it into one question.
+  if (/hockey sticks$/i.test(text)) {
+    return JSON.stringify({
+      reply: 'Done, I will add hockey sticks.',
+      changeSet: { summary: 'Add hockey sticks', products: [{ action: 'create', name: 'Hockey sticks' }] },
+    });
+  }
+  // The owner's one-message answer to that question: everything needed.
+  if (/hockey sticks: R150/i.test(text)) {
+    return JSON.stringify({
+      reply: 'I will add hockey sticks at R150 with a placeholder image.',
+      changeSet: {
+        summary: 'Add hockey sticks',
+        products: [
+          {
+            action: 'create',
+            name: 'Hockey sticks',
+            description: 'Light and strong',
+            price: '150',
+            useDefaultImage: true,
+          },
+        ],
+      },
+    });
+  }
+  if (/golf balls at R\d+/i.test(text)) {
+    return JSON.stringify({
+      reply: 'I will remove the two old products and add golf balls at R120.',
+      changeSet: {
+        summary: 'Sell golf balls',
+        products: [
+          { action: 'remove', id: UUID_A },
+          { action: 'remove', id: UUID_B },
+          {
+            action: 'create',
+            name: 'Golf balls',
+            description: 'Box of 12 golf balls',
+            price: '120',
+            useDefaultImage: true,
+          },
+        ],
+      },
+    });
+  }
+  if (/golf balls$/i.test(text)) {
+    return JSON.stringify({
+      reply: 'I will switch your products to golf balls.',
+      changeSet: {
+        products: [
+          { action: 'delete', id: UUID_A, name: 'Old product A', description: 'Old A' },
+          { action: 'create', name: 'Golf balls', description: 'Box of 12 golf balls' },
+          { action: 'delete', id: UUID_B, name: 'Old product B', description: 'Old B' },
+        ],
+      },
+    });
+  }
+  if (/what you can do/i.test(text)) {
+    return JSON.stringify({
+      reply:
+        'Here is what I can do:\n- Brand colours and layout\n- Products\n- Blog posts\n\nUse a quick action above or describe what you want to change in this section.',
+      changeSet: null,
+    });
+  }
+  return null;
+}
+
 /**
  * E2E-only mock OpenAI-compatible chat completions for answer review and owner SEO tests.
  * Enabled when NEXT_PUBLIC_E2E_TEST_HELPERS=true (see e2e/start-server.sh AI_BASE_URL).
@@ -15,6 +95,12 @@ export async function POST(request: Request) {
     body = (await request.json()) as typeof body;
   } catch {
     return NextResponse.json({ error: 'bad request' }, { status: 400 });
+  }
+
+  const lastUser = [...(body.messages ?? [])].reverse().find((x) => x.role === 'user')?.content ?? '';
+  const ownerAssistant = ownerAssistantCannedAnswer(lastUser);
+  if (ownerAssistant !== null) {
+    return NextResponse.json({ choices: [{ message: { content: ownerAssistant } }] });
   }
 
   const payload = JSON.stringify(body.messages ?? []);

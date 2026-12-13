@@ -4,6 +4,9 @@ import { proposeOwnerChanges } from '@/lib/server/owner-ai';
 import { PublishAuthError } from '@/lib/server/publish-auth';
 import { assertCanMutateSite } from '@/lib/server/onboarding-guard';
 import { aiConfigured } from '@/lib/server/ai-client';
+import { OwnerAssistantOutputError } from '@/lib/server/owner-assistant-output';
+import { serverListProducts } from '@/lib/server/backend-server';
+import { attachOnboardingResponseMeta } from '@/lib/server/onboarding-api-response';
 import { ownerRouteErrorResponse } from '@/lib/server/owner-route-response';
 import {
   aiAllowanceResponse,
@@ -45,7 +48,9 @@ export async function POST(request: Request) {
     const tabNote = body.editorTab
       ? `${ownerEditorTabContext(body.editorTab as OwnerEditorTabId)} `
       : '';
+    const products = await serverListProducts(owner.accessToken, owner.companyId);
     const result = await proposeOwnerChanges({
+      products,
       message: tabNote + body.message,
       language: body.language || config.preferredLanguage || 'en',
       config,
@@ -58,9 +63,21 @@ export async function POST(request: Request) {
             refundAfterAiFailureOrRethrow(auth.companyId, auth, reservation, aiErr)
         : undefined,
     });
-    const { metered: _m, ...payload } = result;
+    const { metered: _m, needsInfoDetail, ...payload } = result;
+    if (result.needsInfo) console.warn(`[owner-assistant] ${needsInfoDetail}`);
     return NextResponse.json(payload);
   } catch (err) {
+    if (err instanceof OwnerAssistantOutputError) {
+      console.error(`[owner-assistant] ${err.detail}`);
+      return NextResponse.json(
+        attachOnboardingResponseMeta(
+          { error: err.message, code: 'assistant_invalid_output' },
+          { httpStatus: 502, code: 'assistant_invalid_output' },
+          new Error(err.detail)
+        ),
+        { status: 502 }
+      );
+    }
     if (isAiAllowanceError(err)) {
       return aiAllowanceResponse(err);
     }

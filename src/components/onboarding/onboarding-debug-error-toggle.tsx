@@ -22,7 +22,7 @@ export function OnboardingDebugErrorToggle({
   return (
     <div className="mt-2" data-testid="onboarding-debug-error-line">
       {open ? (
-        <p className="font-mono text-xs leading-snug text-[var(--muted)]">{line}</p>
+        <p className="break-words font-mono text-xs leading-snug [overflow-wrap:anywhere] text-[var(--muted)]">{line}</p>
       ) : null}
       <button
         type="button"

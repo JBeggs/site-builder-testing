@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { Loader2, Send } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -25,8 +25,30 @@ import {
   ownerFetchNetworkErrorMessage,
 } from '@/lib/owner/owner-api-response';
 import { cn } from '@/lib/utils';
+import { changeSetSavesProduct, ownerProductSeoFollowUp } from '@/lib/i18n/owner-assistant-copy';
+import { OnboardingDebugErrorToggle } from '@/components/onboarding/onboarding-debug-error-toggle';
+import { debugErrorFromApi } from '@/lib/onboarding/onboarding-debug-client';
+import type { OnboardingApiMeta, OnboardingClientDebugError } from '@/lib/onboarding/onboarding-debug-types';
 
 type Msg = { role: 'user' | 'assistant'; content: string };
+
+/**
+ * After a product is created or updated the page reloads once the deploy is live, which drops component state.
+ * The pointer to product SEO is therefore parked in sessionStorage by the apply, and shown (then removed) by
+ * whichever editor mount or timeout comes next, so it appears exactly once per applied product change.
+ */
+export const OWNER_PRODUCT_SEO_FOLLOWUP_KEY = 'owner-assistant-product-seo-followup';
+
+function takeProductSeoFollowUp(): boolean {
+  try {
+    const pending = window.sessionStorage.getItem(OWNER_PRODUCT_SEO_FOLLOWUP_KEY);
+    if (pending === null) return false;
+    window.sessionStorage.removeItem(OWNER_PRODUCT_SEO_FOLLOWUP_KEY);
+    return true;
+  } catch {
+    return false;
+  }
+}
 
 export function OwnerAiEditor({
   language = 'en',
@@ -45,7 +67,9 @@ export function OwnerAiEditor({
   const [changeSet, setChangeSet] = useState<OwnerChangeSet | null>(null);
   const [deploying, setDeploying] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [debugError, setDebugError] = useState<OnboardingClientDebugError | undefined>();
   const [sessionExpired, setSessionExpired] = useState(false);
+  const [productSeoFollowUp, setProductSeoFollowUp] = useState(false);
   const [lastAssistant, setLastAssistant] = useState<string | undefined>();
   const [allowanceBlock, setAllowanceBlock] = useState<{
     monthlyLimit: number;
@@ -62,11 +86,25 @@ export function OwnerAiEditor({
     return base;
   }, [ownerHeaders]);
 
+  const logRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (takeProductSeoFollowUp()) setProductSeoFollowUp(true);
+  }, []);
+
+  // A long question from the assistant must be readable without hunting for it in the scroll box.
+  useEffect(() => {
+    const el = logRef.current;
+    if (el) el.scrollTop = el.scrollHeight;
+  }, [messages]);
+
   const runMessage = async (userMsg: string) => {
     if (!userMsg.trim() || loading) return;
     setInput('');
     setError(null);
+    setDebugError(undefined);
     setSessionExpired(false);
+    setProductSeoFollowUp(false);
     setChangeSet(null);
     const nextHistory = [...messages, { role: 'user' as const, content: userMsg }];
     setMessages(nextHistory);
@@ -82,8 +120,9 @@ export function OwnerAiEditor({
           editorTab: activeTab,
         }),
       });
-      const data = (await res.json().catch(() => ({}))) as {
+      const data = (await res.json().catch(() => ({}))) as OnboardingApiMeta & {
         code?: string;
+        error?: string;
         usage?: { monthlyLimit: number; monthlyUsed: number; creditBalance: number };
         upgradeHint?: string;
         reply?: string;
@@ -100,6 +139,7 @@ export function OwnerAiEditor({
       }
       if (!res.ok) {
         setError(ownerFetchErrorMessage(res.status, '/api/owner/assistant/', data));
+        setDebugError(debugErrorFromApi(Boolean(data.showDebugErrors), { ...data, httpStatus: res.status }));
         if (res.status === 401) setSessionExpired(true);
         return;
       }
@@ -125,6 +165,7 @@ export function OwnerAiEditor({
     if (!changeSet) return;
     setDeploying(true);
     setError(null);
+    setDebugError(undefined);
     setSessionExpired(false);
     try {
       const res = await ownerFetch('/api/owner/apply', {
@@ -132,8 +173,9 @@ export function OwnerAiEditor({
         headers: headers(),
         body: JSON.stringify({ changeSet }),
       });
-      const data = (await res.json().catch(() => ({}))) as {
+      const data = (await res.json().catch(() => ({}))) as OnboardingApiMeta & {
         code?: string;
+        error?: string;
         usage?: { monthlyLimit: number; monthlyUsed: number; creditBalance: number };
         upgradeHint?: string;
         configVersion?: number;
@@ -149,8 +191,12 @@ export function OwnerAiEditor({
       }
       if (!res.ok) {
         setError(ownerFetchErrorMessage(res.status, '/api/owner/apply/', data));
+        setDebugError(debugErrorFromApi(Boolean(data.showDebugErrors), { ...data, httpStatus: res.status }));
         if (res.status === 401) setSessionExpired(true);
         return;
+      }
+      if (changeSetSavesProduct(changeSet)) {
+        window.sessionStorage.setItem(OWNER_PRODUCT_SEO_FOLLOWUP_KEY, '1');
       }
       const version = data.configVersion;
       for (let i = 0; i < 40; i += 1) {
@@ -162,6 +208,7 @@ export function OwnerAiEditor({
         }
         await new Promise((r) => setTimeout(r, 2500));
       }
+      if (takeProductSeoFollowUp()) setProductSeoFollowUp(true);
       setError('Deploy is still in progress — refresh in a minute.');
     } catch (e) {
       if (isOwnerSessionExpiredError(e)) {
@@ -208,9 +255,29 @@ export function OwnerAiEditor({
           </p>
         ) : null}
         {error ? (
-          <p role="alert" className="text-sm text-red-600 dark:text-red-400">
-            {error}
-          </p>
+          <div data-testid="owner-editor-error">
+            <p role="alert" className="break-words text-sm text-red-600 dark:text-red-400">
+              {error}
+            </p>
+            <OnboardingDebugErrorToggle showDebugErrors={debugError !== undefined} debug={debugError} />
+          </div>
+        ) : null}
+        {productSeoFollowUp ? (
+          <div
+            role="status"
+            data-testid="owner-product-seo-followup"
+            className="rounded-lg border border-[var(--border)] bg-[var(--accent-soft)]/30 p-3 text-sm"
+          >
+            <p className="break-words text-[var(--foreground)]">
+              {ownerProductSeoFollowUp(language).text}
+            </p>
+            <Link
+              href="/products"
+              className="mt-2 inline-flex min-h-11 items-center rounded-lg border border-[var(--border)] bg-[var(--surface)] px-4 py-2 text-sm font-medium text-[var(--foreground)] hover:bg-[var(--accent-soft)]"
+            >
+              {ownerProductSeoFollowUp(language).button}
+            </Link>
+          </div>
         ) : null}
         {allowanceBlock ? <AiAllowanceBanner usage={allowanceBlock} /> : null}
 
@@ -248,7 +315,7 @@ export function OwnerAiEditor({
             AI request for <span className="font-medium text-[var(--foreground)]">{tabPlaceholder}</span>
             . Changes that need a deploy show a preview before you apply.
           </p>
-          <div className="max-h-48 space-y-2 overflow-y-auto rounded-lg border border-[var(--border)] bg-[var(--accent-soft)]/30 p-3 text-sm">
+          <div ref={logRef} data-testid="owner-assistant-log" className="max-h-64 space-y-2 overflow-y-auto rounded-lg border border-[var(--border)] bg-[var(--accent-soft)]/30 p-3 text-sm">
             {messages.length === 0 && <p className="text-[var(--muted)]">{OWNER_OPTIONS_HINT}</p>}
             {messages.map((m, i) => (
               <p

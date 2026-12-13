@@ -1,6 +1,12 @@
 import { aiConfigured, chatCompletion } from './ai-client';
 import { ownerChangeSetSchema, type OwnerChangeSet } from './owner-change-schema';
+import {
+  ownerChangeSetJsonSchemaText,
+  parseOwnerAssistantOutput,
+  type OwnerAssistantParsed,
+} from './owner-assistant-output';
 import type { SiteConfig } from '@/lib/site-config';
+import { ownerKeepOrReplaceSentence } from '@/lib/i18n/owner-assistant-copy';
 import { OWNER_OPTIONS_HINT, OWNER_QUICK_ACTIONS, OWNER_NO_AI_HINT } from '@/lib/owner/owner-editor-options';
 import type { AiEditReservation } from './ai-usage-store';
 
@@ -35,6 +41,8 @@ function scriptedOwnerChange(message: string): OwnerChangeSet | null {
           name: productMatch[1].trim(),
           description: productMatch[2].trim(),
           price: productMatch[3],
+          // The typed shorthand has no photo; the owner chose it, so the placeholder is deliberate.
+          useDefaultImage: true,
         },
       ],
     };
@@ -62,11 +70,17 @@ export async function proposeOwnerChanges(params: {
   language: string;
   config: SiteConfig;
   history: { role: 'user' | 'assistant'; content: string }[];
+  /** The owner's current products, so the model can update or remove them by id. */
+  products?: { id: string; name: string; slug?: string }[];
   onBeforeGemini?: () => Promise<AiEditReservation>;
   onGeminiFailed?: (reservation: AiEditReservation, aiErr: unknown) => Promise<void>;
 }): Promise<{
   reply: string;
   changeSet: OwnerChangeSet | null;
+  /** True when the app turned an incomplete change into a question for the owner (no change set). */
+  needsInfo: boolean;
+  /** Server-log note when needsInfo is true. */
+  needsInfoDetail?: string;
   hint: string;
   quickReplies: { label: string; description?: string; message: string }[];
   metered: boolean;
@@ -82,6 +96,7 @@ export async function proposeOwnerChanges(params: {
     return {
       reply: `Proposed: ${scripted.summary}. Review below and click Apply or Cancel.\n\n${OWNER_OPTIONS_HINT}`,
       changeSet: ownerChangeSetSchema.parse(scripted),
+      needsInfo: false,
       hint: OWNER_OPTIONS_HINT,
       quickReplies,
       metered: false,
@@ -93,6 +108,7 @@ export async function proposeOwnerChanges(params: {
     return {
       reply: `${OWNER_NO_AI_HINT}\n\n${OWNER_OPTIONS_HINT}\n${list}`,
       changeSet: null,
+      needsInfo: false,
       hint: OWNER_OPTIONS_HINT,
       quickReplies,
       metered: false,
@@ -100,15 +116,34 @@ export async function proposeOwnerChanges(params: {
   }
 
   const actionList = OWNER_QUICK_ACTIONS.map((a) => `• ${a.label} — ${a.description}`).join('\n');
-  const system = `You are a site editor for a small business storefront. The owner writes in ${params.language}; reply in that language. All stored site fields MUST be English (translate). Always list what the owner can do next (colours, layout modern/classic/minimal/bold, about, hero, products, blog posts). Include "${OWNER_OPTIONS_HINT}" in replies. Available actions:\n${actionList}\nReturn JSON only:
-{"reply":"string in owner language","changeSet":null or object matching schema with English text for siteConfig/company/products/articles.}
+  const productLines = (params.products ?? []).map((p) => `- ${p.id} — ${p.name}`).join('\n');
+  const system = `You are a site editor for a small business storefront. The owner writes in ${params.language}; reply in that language. All stored site fields MUST be English (translate). Available actions:
+${actionList}
+
+Return one JSON object and nothing else: {"reply": string, "changeSet": null | object}
+- "reply" is always required: plain text for the owner. When the owner asks what you can do, list the options above. Do not add a closing "use a quick action" sentence; the app adds it.
+- "changeSet" is null when you only answer or ask a question. Otherwise it MUST match this JSON Schema exactly (the "summary" field is always required):
+${ownerChangeSetJsonSchemaText()}
+Asking the owner (the app turns anything you leave out into a question too, but ask well yourself):
+- Collect everything a change needs BEFORE proposing it. If anything required is missing, set "changeSet" to null and put ONE question in "reply" that lists EVERY missing item at once, in the owner's language. Never ask one item at a time, and never invent a value.
+- Use the whole conversation: values the owner already gave in earlier messages count; ask only for what is still missing.
+- A request is ambiguous when it could mean different things (for example "sell golf balls" while products already exist: add alongside them, or replace them?). Ask that in the same question.
+Product rules:
+- A new product (action "create") needs: name, description, price and a photo. Price is a string such as "99" and MUST be a price the owner gave. The photo is imageUrl (an https link the owner gave) or useDefaultImage true ONLY if the owner said to use a placeholder for now. The shop category is assigned by the app; do not ask for it. Stock and SKU are optional: do not ask.
+- To change an existing product use action "update" with its id from the list below and only the fields that change.
+- To delete an existing product use action "remove" with its id from the list below. Only use ids from the list.
+- No other action values exist.
+Blog posts (action "create") need a title and the text of the post; do not invent either.
+Store settings (payments, shipping, booking, newsletter) and SEO are not part of a change set: tell the owner to use the controls in that section.
+Existing products (id — name):
+${productLines || '(none)'}
 Current site-config: ${JSON.stringify(params.config)}`;
 
   let reservation: AiEditReservation | undefined;
   if (params.onBeforeGemini) {
     reservation = await params.onBeforeGemini();
   }
-  let content: string;
+  let parsed: OwnerAssistantParsed;
   try {
     const result = await chatCompletion({
       system,
@@ -118,22 +153,38 @@ Current site-config: ${JSON.stringify(params.config)}`;
       ],
       jsonMode: true,
     });
-    content = result.content;
+    parsed = parseOwnerAssistantOutput(result.content, {
+      language: params.language,
+      catalog: params.products,
+      askKeepOrReplaceIfCreating:
+        (params.products?.length ?? 0) > 0 &&
+        !params.history.some(
+          (m) => m.role === 'assistant' && m.content.includes(ownerKeepOrReplaceSentence(params.language))
+        ),
+    });
   } catch (err) {
+    // A call whose answer cannot be used is refunded the same way as a failed call.
     if (reservation && params.onGeminiFailed) {
       await params.onGeminiFailed(reservation, err);
     }
     throw err;
   }
 
-  const parsed = JSON.parse(content || '{}') as { reply?: string; changeSet?: unknown };
-  const changeSet = parsed.changeSet
-    ? ownerChangeSetSchema.parse(parsed.changeSet)
-    : null;
-  const reply = parsed.reply || 'Here is a suggested update.';
+  if (parsed.kind === 'needs_info') {
+    return {
+      reply: parsed.reply,
+      changeSet: null,
+      needsInfo: true,
+      needsInfoDetail: parsed.detail,
+      hint: OWNER_OPTIONS_HINT,
+      quickReplies,
+      metered: true,
+    };
+  }
   return {
-    reply: reply.includes('What can I do here') ? reply : `${reply}\n\n${OWNER_OPTIONS_HINT}`,
-    changeSet,
+    reply: parsed.reply.includes(OWNER_OPTIONS_HINT) ? parsed.reply : `${parsed.reply}\n\n${OWNER_OPTIONS_HINT}`,
+    changeSet: parsed.changeSet,
+    needsInfo: false,
     hint: OWNER_OPTIONS_HINT,
     quickReplies,
     metered: true,

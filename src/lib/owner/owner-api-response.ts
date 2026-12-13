@@ -1,7 +1,8 @@
 export function ownerFetchErrorMessage(status: number, path: string, body: unknown): string {
   const data = body as { error?: string } | null;
-  if (typeof data?.error === 'string' && data.error.startsWith('Backend returned ')) {
-    return data.error;
+  // The server's own sentence says what actually went wrong; the generic line is only for bodies with none.
+  if (typeof data?.error === 'string' && data.error.trim()) {
+    return data.error.trim();
   }
   return `Backend returned ${status} for ${path}.`;
 }
