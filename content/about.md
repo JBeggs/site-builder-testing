@@ -1,3 +1,3 @@
-# About E2E Wizard 1212h
+# About Fake Business Name
 
-Home & garden
+Fake Business Name focuses on Bakery & food. We deliver nationwide across South Africa.
