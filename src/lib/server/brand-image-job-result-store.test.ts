@@ -42,6 +42,7 @@ describe('brand image job cache', () => {
       imageDataUrls: ['data:image/png;base64,AA'],
       previewUrls: ['data:image/webp;base64,BB'],
       fullUrls: ['/api/x'],
+      fullSizes: [{ width: 2560, height: 1024 }],
       setId: 'set1',
     });
     const loaded = await readBrandImageJobCache(job);

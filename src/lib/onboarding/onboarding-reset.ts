@@ -1,3 +1,4 @@
+import { clearOnboardingImageAttachments } from './onboarding-image-attachments';
 import { seedOpeningMessages, languageQuickReplyLabels } from './opening-turn';
 import { emptyOnboardingState, type ChatMessage, type OnboardingState } from './types';
 import type { OnboardingScreen } from './onboarding-persist';
@@ -70,6 +71,7 @@ export function buildFreshOnboardingBootstrap(): FreshOnboardingBootstrap {
 /** Remove setup chat progress from local/session storage (not auth, company_id, or cart). */
 export function clearOnboardingClientStorage(): void {
   if (typeof window === 'undefined') return;
+  clearOnboardingImageAttachments();
   for (const key of ONBOARDING_LOCAL_STORAGE_KEYS) {
     try {
       localStorage.removeItem(key);

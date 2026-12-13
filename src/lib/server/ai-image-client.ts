@@ -4,6 +4,7 @@ import {
   classifyImageProviderFailure,
   classifyImageThrownError,
 } from './ai-image-errors';
+import { BANNER_TARGET_HEIGHT, BANNER_TARGET_WIDTH } from '@/lib/brand-image-spec';
 import {
   formatOwnerBannerNotesForPrompt,
   formatOwnerLogoNotesForPrompt,
@@ -40,8 +41,8 @@ export async function generateOnboardingBrandImages(params: {
   const color = params.brandColor || '#4F46E5';
 
   if (mockApiEnabled()) {
-    const w = params.kind === 'logo' ? 512 : 1200;
-    const h = params.kind === 'logo' ? 512 : 400;
+    const w = params.kind === 'logo' ? 512 : BANNER_TARGET_WIDTH;
+    const h = params.kind === 'logo' ? 512 : BANNER_TARGET_HEIGHT;
     return Array.from({ length: count }, (_, i) =>
       placeholderSvgDataUrl(`${params.businessName} ${i + 1}`, w, h, color)
     );
@@ -76,7 +77,7 @@ export async function generateOnboardingBrandImages(params: {
         model,
         prompt,
         n: count,
-        size: params.kind === 'logo' ? '512x512' : '1536x512',
+        size: params.kind === 'logo' ? '512x512' : `${BANNER_TARGET_WIDTH}x${BANNER_TARGET_HEIGHT}`,
         response_format: 'b64_json',
       }),
       signal: AbortSignal.timeout(IMAGE_FETCH_TIMEOUT_MS),

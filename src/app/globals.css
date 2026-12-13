@@ -65,6 +65,21 @@ html {
   max-height: calc(var(--onboarding-vh, 100vh) - var(--onboarding-vv-offset, 0px));
 }
 
+/* Desktop and tablet have no on-screen keyboard or collapsing toolbar to track: size the
+   wizard to the layout viewport so the chat card always reaches the bottom edge. */
+@media (min-width: 640px) {
+  .onboarding-viewport-shell {
+    height: 100vh;
+    max-height: 100vh;
+  }
+  @supports (height: 100dvh) {
+    .onboarding-viewport-shell {
+      height: 100dvh;
+      max-height: 100dvh;
+    }
+  }
+}
+
 body {
   color: var(--foreground);
   background: var(--background);

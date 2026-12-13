@@ -68,15 +68,24 @@ export async function readWizardPhase(page: Page): Promise<string> {
   }, STORAGE_KEY);
 }
 
+/**
+ * Seed wizard progress (server draft + localStorage) and load the wizard from it.
+ *
+ * The seed is written from a page that is NOT running the wizard (the JSON progress endpoint).
+ * A running wizard saves its own state to both stores whenever it changes (for example the
+ * fresh language-step state right after localStorage.clear()), and that save can land after the
+ * seed and be picked as the newest snapshot on reload, leaving the wizard on the language step.
+ */
 export async function putWizardProgress(page: Page, progress: StoredProgress) {
-  await page.request.put('/api/onboarding/progress', { data: progress });
+  await page.goto('/api/onboarding/progress');
+  const put = await page.request.put('/api/onboarding/progress', { data: progress });
+  if (!put.ok()) throw new Error('seed progress PUT failed ' + put.status());
   await page.evaluate(
     ({ key, payload }) => {
       localStorage.setItem(key, JSON.stringify(payload));
     },
     { key: STORAGE_KEY, payload: progress }
   );
-  await page.reload();
   await gotoOnboardingHome(page);
 }
 

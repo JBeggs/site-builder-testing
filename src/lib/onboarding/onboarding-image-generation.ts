@@ -11,6 +11,7 @@ export type GenerateImagesApiResponse = OnboardingApiMeta & {
   images?: string[];
   imageUrls?: string[];
   candidateFullUrls?: string[];
+  candidateFullSizes?: { width: number; height: number }[];
   brandImageCandidateSetId?: string;
   allowanceExceeded?: boolean;
   errorCode?: AiImageErrorCode;

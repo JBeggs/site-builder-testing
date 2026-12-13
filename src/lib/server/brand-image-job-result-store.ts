@@ -11,6 +11,8 @@ export type BrandImageJobCacheDone = {
   imageDataUrls: string[];
   previewUrls: string[];
   fullUrls: string[];
+  /** Pixel size of each full image (what the user gets). */
+  fullSizes: { width: number; height: number }[];
   setId: string;
   /** Billing already committed for this agent run (parallel status polls). */
   usageCommitted?: boolean;

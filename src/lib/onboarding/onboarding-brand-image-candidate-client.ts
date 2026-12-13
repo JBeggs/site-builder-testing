@@ -2,6 +2,7 @@ import type { OnboardingState } from './types';
 import { resolveBrandPreviewMemoryUrl } from './brand-image-preview-memory';
 
 const previewToFull = new Map<string, string>();
+const previewToFullSize = new Map<string, { width: number; height: number }>();
 
 export function isBrandImageCandidatePreviewUrl(url: string): boolean {
   return url.startsWith('/api/onboarding/brand-image/candidate');
@@ -18,17 +19,39 @@ export function rememberBrandImageCandidateUrlPairs(
   });
 }
 
+/** Pixel size of the full image behind a preview, as measured by the server. */
+export function rememberBrandImageCandidateSizes(
+  previewUrls: string[] | undefined,
+  sizes: { width: number; height: number }[] | undefined
+): void {
+  if (!previewUrls?.length || !sizes?.length) return;
+  previewUrls.forEach((preview, i) => {
+    const size = sizes[i];
+    if (size) previewToFullSize.set(preview, size);
+  });
+}
+
+export function brandImageCandidateFullSize(
+  previewUrl: string
+): { width: number; height: number } | undefined {
+  return previewToFullSize.get(previewUrl);
+}
+
 export function brandImageCandidateFullUrl(previewUrl: string): string {
   return previewToFull.get(previewUrl) || previewUrl;
 }
 
+/**
+ * The full-resolution image behind a picked candidate. `previewUrl` is the candidate key from the
+ * picker (a memory key or a signed candidate URL). The preview thumbnail is never returned here.
+ */
 export async function fetchBrandImageCandidateDataUrl(previewUrl: string): Promise<string> {
-  const mem = resolveBrandPreviewMemoryUrl(previewUrl);
-  if (mem.startsWith('data:')) return mem;
-  if (!isBrandImageCandidatePreviewUrl(previewUrl)) {
-    return previewUrl;
-  }
   const fullUrl = brandImageCandidateFullUrl(previewUrl);
+  const mem = resolveBrandPreviewMemoryUrl(fullUrl);
+  if (mem.startsWith('data:')) return mem;
+  if (!isBrandImageCandidatePreviewUrl(fullUrl)) {
+    return fullUrl;
+  }
   const res = await fetch(fullUrl, { credentials: 'include' });
   if (!res.ok) {
     console.error('[brand-image] candidate_fetch_failed', {

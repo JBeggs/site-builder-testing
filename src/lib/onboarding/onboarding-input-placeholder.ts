@@ -7,7 +7,10 @@ export function onboardingInputPlaceholder(state: OnboardingState): string {
 
   switch (state.phase) {
     case 'account_names':
-      return uiString(state.chatLanguage, 'accountNamesPrompt');
+      return uiString(
+        state.chatLanguage,
+        state.firstName?.trim() ? 'accountLastNamePrompt' : 'accountFirstNamePrompt'
+      );
     case 'account_email':
       return uiString(lang, 'placeholderOwnerEmail');
     case 'company_name':

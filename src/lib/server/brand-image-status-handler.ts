@@ -43,6 +43,7 @@ async function responseFromCacheDone(
     status: 'done' as const,
     imageUrls: cached.previewUrls,
     candidateFullUrls: cached.fullUrls,
+    candidateFullSizes: cached.fullSizes,
     brandImageCandidateSetId: cached.setId,
     pricingNote: brandImageGenerationPricingNote(
       merged.chatLanguage,
@@ -132,6 +133,7 @@ export async function handleBrandImageStatusRequest(
   const body = json as {
     imageUrls?: string[];
     candidateFullUrls?: string[];
+    candidateFullSizes?: { width: number; height: number }[];
     brandImageCandidateSetId?: string;
   };
   await writeBrandImageJobCache(job, {
@@ -140,6 +142,7 @@ export async function handleBrandImageStatusRequest(
     imageDataUrls: polled.images,
     previewUrls: body.imageUrls || [],
     fullUrls: body.candidateFullUrls || [],
+    fullSizes: body.candidateFullSizes || [],
     setId: body.brandImageCandidateSetId || '',
     usageCommitted: true,
   });

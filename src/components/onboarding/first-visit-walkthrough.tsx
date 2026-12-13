@@ -25,6 +25,8 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { useDocumentTitle } from '@/lib/onboarding/use-document-title';
+import { writeWalkthroughLangCookie } from '@/lib/onboarding/walkthrough-lang-cookie';
 import { ThemeToggle } from '@/components/theme/theme-toggle';
 import { wtString, type WalkthroughKey } from '@/lib/i18n/walkthrough-copy';
 import { uiString } from '@/lib/i18n/onboarding-ui';
@@ -76,14 +78,28 @@ export function FirstVisitWalkthrough({
   initialLang,
   initialStep = 'assistant',
   onExit,
+  onLangChange,
 }: {
   mode: WalkthroughMode;
   initialLang: ScriptedChatLang;
   initialStep?: WalkthroughStep;
   /** Required for first-visit and reopen; page mode links back to "/". */
-  onExit?: (exit: WalkthroughExit) => void;
+  onExit?: (exit: WalkthroughExit, lang: ScriptedChatLang) => void;
+  /** Called when the visitor picks a language, so it can be remembered. */
+  onLangChange?: (lang: ScriptedChatLang) => void;
 }) {
-  const [lang, setLang] = useState<ScriptedChatLang>(initialLang);
+  const [lang, setLangState] = useState<ScriptedChatLang>(initialLang);
+  const setLang = (next: ScriptedChatLang) => {
+    setLangState(next);
+    onLangChange?.(next);
+  };
+
+  // Tab title follows the walkthrough language.
+  useDocumentTitle(wtString(lang, mode === 'page' ? 'pageTitle' : 'regionLabel'));
+  useEffect(() => {
+    // Keep the cookie mirror in step so the server renders this language's title on the next load.
+    writeWalkthroughLangCookie(lang);
+  }, [lang]);
   const [stepIndex, setStepIndex] = useState(() => WALKTHROUGH_STEPS.indexOf(initialStep));
   const [plan, setPlan] = useState<WalkthroughPlanId>('free');
   const [businessName, setBusinessName] = useState('');
@@ -107,7 +123,7 @@ export function FirstVisitWalkthrough({
 
   const exit = (how: WalkthroughExit) => {
     if (!onExit) throw new Error('FirstVisitWalkthrough: onExit is required outside page mode');
-    onExit(how);
+    onExit(how, lang);
   };
 
   const closeLabel = mode === 'first-visit' ? t('skip') : t('backToBuilder');

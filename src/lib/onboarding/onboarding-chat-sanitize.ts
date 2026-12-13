@@ -44,9 +44,8 @@ export function sanitizeAssistantReply(
   const lang = state.chatLanguage && state.chatLanguage !== 'other' ? state.chatLanguage : 'en';
   if (!state.chatLanguage) return ONBOARDING_LANGUAGE_PROMPT;
   if (!state.email) return uiString(lang, 'accountEmailPrompt');
-  if (!state.firstName?.trim() || !state.lastName?.trim()) {
-    return uiString(lang, 'accountNamesPrompt');
-  }
+  if (!state.firstName?.trim()) return uiString(lang, 'accountFirstNamePrompt');
+  if (!state.lastName?.trim()) return uiString(lang, 'accountLastNamePrompt');
   if (!state.password) return uiString(lang, 'accountPasswordPrompt');
   return cleaned.replace(LEGACY_PASSWORD_PROMPT, uiString(lang, 'accountEmailPrompt'));
 }

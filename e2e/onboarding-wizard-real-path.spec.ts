@@ -80,7 +80,9 @@ async function driveWizardToReview(page: Page, email: string, password: string) 
       continue;
     }
     if (phase === 'account_names') {
-      await sendChat(page, 'Sam Tester');
+      // First name and surname are two separate questions.
+      await sendChat(page, 'Sam');
+      await sendChat(page, 'Tester');
       continue;
     }
     if (phase === 'account_password') {

@@ -60,6 +60,7 @@ describe('onboarding brand image usage billing', () => {
       imageDataUrls: ['data:image/png;base64,AA'],
       previewUrls: ['data:image/webp;base64,BB'],
       fullUrls: ['/api/x'],
+      fullSizes: [{ width: 2560, height: 1024 }],
       setId: 'set-race',
       usageCommitted: true,
     });

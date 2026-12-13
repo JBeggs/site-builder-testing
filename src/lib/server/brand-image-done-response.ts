@@ -29,6 +29,7 @@ export async function onboardingBrandImageDoneJson(params: {
     status: 'done' as const,
     imageUrls: packed.previewUrls,
     candidateFullUrls: packed.fullUrls,
+    candidateFullSizes: packed.fullSizes,
     brandImageCandidateSetId: packed.setId,
     pricingNote: brandImageGenerationPricingNote(
       state.chatLanguage,

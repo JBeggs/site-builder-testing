@@ -26,7 +26,7 @@ import {
   parsePageContentTriple,
 } from '@/lib/onboarding/onboarding-page-content';
 import { LANGUAGE_OPTIONS } from '@/lib/i18n/onboarding-languages';
-import { parseOwnerAccountNames } from '@/lib/onboarding/owner-account-names';
+import { parseOwnerAccountName } from '@/lib/onboarding/owner-account-names';
 import {
   languageQuickReplyLabels,
   ONBOARDING_LANGUAGE_PROMPT,
@@ -721,7 +721,7 @@ export function runScriptedOnboardingTurn(
               next.email = parsed.value;
               next.pendingOwnerEmail = undefined;
               next.ownerEmailUseExistingAccount = false;
-              return advance('account_names', uiString(langCode, 'accountNamesPrompt'));
+              return advance('account_names', uiString(langCode, 'accountFirstNamePrompt'));
             }
             return {
               assistantMessage: uiString(langCode, 'ownerEmailRecheckRequired'),
@@ -743,7 +743,7 @@ export function runScriptedOnboardingTurn(
           next.email = parsed.value;
           next.pendingOwnerEmail = undefined;
           next.ownerEmailUseExistingAccount = false;
-          return advance('account_names', uiString(langCode, 'accountNamesPrompt'));
+          return advance('account_names', uiString(langCode, 'accountFirstNamePrompt'));
         }
       }
       const opts = onboardingOptionsForPhase('account_email', next);
@@ -758,24 +758,39 @@ export function runScriptedOnboardingTurn(
       if (next.ownerEmailUseExistingAccount) {
         return advance('account_password', uiString(langCode, 'accountPasswordPrompt'));
       }
+      // Two separate questions: first name, then surname. Never asked together.
+      const askingSurname = Boolean(next.firstName?.trim());
       if (rawInput?.trim()) {
-        const parsed = parseOwnerAccountNames(rawInput);
+        const parsed = parseOwnerAccountName(rawInput);
         if (!parsed) {
           return {
-            assistantMessage: uiString(langCode, 'accountNamesInvalid'),
+            assistantMessage: uiString(
+              langCode,
+              askingSurname ? 'accountLastNameInvalid' : 'accountFirstNameInvalid'
+            ),
             quickReplies: [],
             state: next,
           };
         }
-        next.firstName = parsed.firstName;
-        next.lastName = parsed.lastName;
+        if (!askingSurname) {
+          next.firstName = parsed;
+          return {
+            assistantMessage: uiString(langCode, 'accountLastNamePrompt'),
+            quickReplies: [],
+            state: next,
+          };
+        }
+        next.lastName = parsed;
         return advance('account_password', uiString(langCode, 'accountPasswordPrompt'));
       }
       if (next.firstName?.trim() && next.lastName?.trim()) {
         return advance('account_password', uiString(langCode, 'accountPasswordPrompt'));
       }
       return {
-        assistantMessage: uiString(langCode, 'accountNamesPrompt'),
+        assistantMessage: uiString(
+          langCode,
+          askingSurname ? 'accountLastNamePrompt' : 'accountFirstNamePrompt'
+        ),
         quickReplies: [],
         state: next,
       };
@@ -1892,7 +1907,7 @@ export function runScriptedOnboardingTurn(
       const langRev = scriptedLang(next);
       if (/continue to review/i.test(rawInput)) {
         return {
-          assistantMessage: assistantMessage(langRev, 'reviewPanelReady'),
+          assistantMessage: '',
           quickReplies: [],
           state: { ...next, phase: 'review' },
         };
@@ -1939,13 +1954,18 @@ export function runScriptedOnboardingTurn(
     case 'open_chat': {
       if (/go to review/i.test(rawInput)) {
         return {
-          assistantMessage: assistantMessage(scriptedLang(next), 'reviewPanelReady'),
+          assistantMessage: '',
           quickReplies: [],
           state: { ...next, phase: 'review' },
         };
       }
+      // Saving optional extras lands here: the app switches screens itself, so no narration.
+      const silent =
+        rawInput === OPTIONAL_EXTRAS_CONTINUE_TOKEN || rawInput === OPTIONAL_EXTRAS_SKIP_TOKEN;
       return {
-        assistantMessage: assistantMessage(scriptedLang(next), 'openChatAfterReview'),
+        assistantMessage: silent
+          ? ''
+          : assistantMessage(scriptedLang(next), 'defaultChangePrompt'),
         quickReplies: onboardingOptionsForPhase('open_chat', next).options,
         state: { ...next, phase: 'open_chat' },
       };

@@ -46,7 +46,10 @@ import {
   isAllowedOnboardingImageDataUrl,
   validateImageUploadFile,
 } from '@/lib/onboarding/onboarding-image-file-validation';
-import { imageUploadRejectAlertMessage } from '@/lib/i18n/image-upload-messages';
+import {
+  imageUploadRejectAlertMessage,
+  imageUploadStoreFailedMessage,
+} from '@/lib/i18n/image-upload-messages';
 import { isScriptedChatLang, type ScriptedChatLang } from '@/lib/i18n/scripted-chat-lang';
 import { ImageUploadLimitsHint } from '@/components/ui/image-upload-limits-hint';
 import { onboardingImageUploadLimitsVisible } from '@/lib/onboarding/onboarding-image-upload-limits-visible';
@@ -100,6 +103,7 @@ import { SiteResetControl } from '@/components/onboarding/site-reset-control';
 import { OnboardingProgressHeader } from '@/components/onboarding/onboarding-progress-header';
 import { OnboardingChatToolbar } from '@/components/onboarding/onboarding-chat-toolbar';
 import { useOnboardingVisualViewport } from '@/lib/onboarding/use-onboarding-visual-viewport';
+import { useWalkthroughControls } from '@/components/onboarding/walkthrough-controls';
 import { OnboardingChatMessageList } from '@/components/onboarding/onboarding-chat-message-list';
 import { ONBOARDING_CHANGE_PLAN_TOKEN } from '@/lib/onboarding/onboarding-plan-selection';
 import { REGEN_LOGO_TOKEN } from '@/lib/onboarding/onboarding-logo-generation-turn';
@@ -135,6 +139,7 @@ import {
 } from '@/lib/onboarding/onboarding-image-upload-turn';
 import {
   isDataImageUrl,
+  loadOnboardingImageAttachments,
   stashOnboardingImageAttachment,
 } from '@/lib/onboarding/onboarding-image-attachments';
 import { onboardingMessagesForScriptedApi } from '@/lib/onboarding/onboarding-chat-image-sanitize';
@@ -225,7 +230,7 @@ function bootstrapFromLocal() {
   };
 }
 
-export function OnboardingApp() {
+export function OnboardingApp({ walkthroughLang = 'en' }: { walkthroughLang?: ScriptedChatLang } = {}) {
   useOnboardingVisualViewport(true);
   const [clientReady, setClientReady] = useState(false);
   const [progressHydrated, setProgressHydrated] = useState(() => progressDemoActive());
@@ -387,21 +392,43 @@ export function OnboardingApp() {
     }
   }, [persistReviewDraft]);
 
+  const walkthroughControls = useWalkthroughControls();
+  // Chrome language: the wizard's chosen language; before that question is answered,
+  // the language picked in the walkthrough. Conversation logic keeps using state.chatLanguage.
   const chatLang =
-    state.chatLanguage && state.chatLanguage !== 'other' ? state.chatLanguage : 'en';
+    state.chatLanguage && state.chatLanguage !== 'other'
+      ? state.chatLanguage
+      : state.chatLanguage === 'other'
+        ? 'en'
+        : walkthroughLang;
+
+  // A language answered in the wizard becomes the remembered walkthrough language,
+  // so "How it works" and the reopened walkthrough follow the wizard from then on.
+  const setWalkthroughLang = walkthroughControls?.setLang;
+  const chosenChatLanguage = state.chatLanguage;
+  useEffect(() => {
+    if (!setWalkthroughLang || !isScriptedChatLang(chosenChatLanguage)) return;
+    if (chosenChatLanguage !== walkthroughLang) setWalkthroughLang(chosenChatLanguage);
+  }, [chosenChatLanguage, setWalkthroughLang, walkthroughLang]);
 
   const showImageUploadLimits = useMemo(
     () => onboardingImageUploadLimitsVisible(state),
     [state]
   );
 
+  // Quick-option hints and the composer placeholder are chrome too: before the wizard's
+  // language question is answered they use the walkthrough language. Display only.
+  const chromeState = useMemo(
+    () => (state.chatLanguage ? state : { ...state, chatLanguage: chatLang }),
+    [state, chatLang]
+  );
   const phaseOptions = useMemo(
-    () => onboardingOptionsForPhase(state.phase, state),
-    [state]
+    () => onboardingOptionsForPhase(state.phase, chromeState),
+    [state.phase, chromeState]
   );
   const composerPlaceholder = useMemo(
-    () => onboardingInputPlaceholder(state),
-    [state]
+    () => onboardingInputPlaceholder(chromeState),
+    [chromeState]
   );
 
   const isBrandNotesStep =
@@ -720,7 +747,19 @@ export function OnboardingApp() {
     async (dataUrl: string, kind: OnboardingImageUploadKind) => {
       if (!dataUrl || loading || sendChatInFlight.current) return;
       if (state.phase === 'account_password') return;
-      const attachmentId = stashOnboardingImageAttachment(dataUrl, kind);
+      let attachmentId: string;
+      try {
+        attachmentId = await stashOnboardingImageAttachment(dataUrl, kind);
+      } catch (err) {
+        // Not stored: after a reload the image would be gone, so stop here and say so.
+        setError(
+          imageUploadStoreFailedMessage(
+            imageUploadLang,
+            err instanceof Error ? err.message : String(err)
+          )
+        );
+        return;
+      }
       const nextState = applyImageUploadToState(state, kind, dataUrl);
       const userMsg: ChatMessage = {
         id: uid(),
@@ -790,7 +829,12 @@ export function OnboardingApp() {
       if (isBrandColorProtocolMessage(trimmed) && state.phase !== 'brand_colors') {
         return;
       }
-      if (/go to review/i.test(trimmed)) {
+      if (
+        /go to review/i.test(
+          normalizeOnboardingQuickReply(trimmed, state.phase, state.chatLanguage)
+        )
+      ) {
+        // Navigation only: no message to the user, no round trip to the chat API.
         goToScreen(state.answerReview?.completed ? 'review' : 'answer_review');
         return;
       }
@@ -917,8 +961,15 @@ export function OnboardingApp() {
   }, [chatLang, loading, messages, passwordDraft, postChatTurn, screen, state]);
 
   useEffect(() => {
+    void (async () => {
     if (!clientReady) {
       if (!progressDemoActive()) {
+        // Saved logo/banner images live in IndexedDB; load them before restoring progress.
+        await loadOnboardingImageAttachments().catch((err) => {
+          console.error('[onboarding] image_attachment_load_failed', {
+            message: err instanceof Error ? err.message : String(err),
+          });
+        });
         const boot = bootstrapFromLocal();
         setScreen(boot.screen);
         setMessages(boot.messages);
@@ -927,6 +978,7 @@ export function OnboardingApp() {
       }
       setClientReady(true);
     }
+    })();
   }, [clientReady]);
 
   useEffect(() => {
@@ -1651,6 +1703,8 @@ export function OnboardingApp() {
                 (state.generatedBannerCandidates?.length ?? 0) > 0 && (
                   <OnboardingBrandImagePicker
                     title="Pick a homepage banner"
+                    kind="banner"
+                    language={chatLang}
                     images={state.generatedBannerCandidates!}
                     disabled={loading}
                     onPick={(src) => {
@@ -1856,10 +1910,10 @@ export function OnboardingApp() {
                 trailing={
                   <div className="flex shrink-0 items-center gap-0.5">
                     <VoiceChatControls
-                      languageCode={state.chatLanguage || 'en'}
+                      languageCode={state.chatLanguage || chatLang}
                       customLocale={state.chatLanguageCustom}
                       unavailableHint={uiString(
-                        state.chatLanguage || 'en',
+                        chatLang,
                         'micUnavailableTooltip'
                       )}
                       composerValue={input}

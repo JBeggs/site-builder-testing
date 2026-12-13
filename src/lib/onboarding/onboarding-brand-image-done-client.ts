@@ -1,6 +1,9 @@
 import type { OnboardingState } from './types';
 import { stashBrandPreviewMemoryKeys } from './brand-image-preview-memory';
-import { rememberBrandImageCandidateUrlPairs } from './onboarding-brand-image-candidate-client';
+import {
+  rememberBrandImageCandidateSizes,
+  rememberBrandImageCandidateUrlPairs,
+} from './onboarding-brand-image-candidate-client';
 
 /** Apply a successful generate-images `done` payload on the client (memory-only previews). */
 export function mergeBrandImageDoneIntoState(
@@ -8,7 +11,8 @@ export function mergeBrandImageDoneIntoState(
   prior: OnboardingState,
   apiState: Partial<OnboardingState> | undefined,
   imageUrls: string[] | undefined,
-  candidateFullUrls: string[] | undefined
+  candidateFullUrls: string[] | undefined,
+  candidateFullSizes?: { width: number; height: number }[]
 ): OnboardingState {
   const merged: OnboardingState = {
     ...prior,
@@ -30,6 +34,7 @@ export function mergeBrandImageDoneIntoState(
       ? stashBrandPreviewMemoryKeys(candidateFullUrls)
       : memoryKeys;
     rememberBrandImageCandidateUrlPairs(memoryKeys, fullKeys);
+    rememberBrandImageCandidateSizes(memoryKeys, candidateFullSizes);
     if (kind === 'logo') {
       merged.generatedLogoCandidates = memoryKeys;
       merged.brandingStep = apiState?.brandingStep ?? 'logo_pick';

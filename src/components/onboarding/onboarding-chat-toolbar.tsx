@@ -45,7 +45,7 @@ export function OnboardingChatToolbar({
               aria-label={wtString(chatLang, 'reopenAria')}
               title={wtString(chatLang, 'reopen')}
               data-testid="walkthrough-reopen"
-              onClick={() => walkthrough.reopen(chatLang)}
+              onClick={() => walkthrough.reopen()}
             >
               <CircleHelp className="h-4 w-4 shrink-0" aria-hidden />
               <span className="hidden whitespace-nowrap sm:inline">{wtString(chatLang, 'reopen')}</span>

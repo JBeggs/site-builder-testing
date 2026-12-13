@@ -59,9 +59,7 @@ export type AssistantMessageKey =
   | 'paymentsNoted'
   | 'reviewDomainAsk'
   | 'reviewGatewayAsk'
-  | 'reviewPanelReady'
   | 'reviewPanelLaunch'
-  | 'openChatAfterReview'
   | 'defaultChangePrompt'
   | 'languageOtherPrompt'
   | 'languageTapFirst'
@@ -150,10 +148,7 @@ const en: Row = {
     "Noted — we'll help connect payments after launch. Reminder: create and verify your own Yoco merchant account and add gateway keys when asked — until then checkout stays on WhatsApp/email.",
   reviewDomainAsk: 'What domain name do you want? (full hostname, including www if you use it)',
   reviewGatewayAsk: 'Which gateway would you like our team to set up first?',
-  reviewPanelReady: 'Use the review panel on the right, then launch when ready.',
   reviewPanelLaunch: 'Use the review panel to edit details, then click **Launch my site**.',
-  openChatAfterReview:
-    'You are back in chat. Ask me to change something, or tap **Back to review panel** when you are ready to launch.',
   defaultChangePrompt: 'Tell me what you would like to change.',
   languageOtherPrompt: 'Which language would you like? Type its name (e.g. Portuguese, French).',
   languageTapFirst:
@@ -251,10 +246,7 @@ const af: Row = {
     'Genoteer — ons help betalings na lansering koppel. Onthou: skep en verifieer jou eie Yoco-handelaarsrekening en voeg sleutels by wanneer gevra — tot dan bly checkout op WhatsApp/e-pos.',
   reviewDomainAsk: 'Watter domeinnaam wil jy hê? (volle adres, insluitend www indien jy dit gebruik)',
   reviewGatewayAsk: 'Watter gateway moet ons span eerste opstel?',
-  reviewPanelReady: 'Gebruik die hersieningspaneel regs, dan lansering wanneer jy gereed is.',
   reviewPanelLaunch: 'Gebruik die hersieningspaneel om besonderhede te wysig, dan klik **Lansering my werf**.',
-  openChatAfterReview:
-    'Jy is terug in die klets. Vra my om iets te verander, of tik **Terug na hersieningspaneel** wanneer jy gereed is om te lansering.',
   defaultChangePrompt: 'Sê vir my wat jy wil verander.',
   languageOtherPrompt: 'Watter taal wil jy hê? Tik die naam (bv. Portugees, Frans).',
   languageTapFirst:
@@ -352,10 +344,7 @@ const zu: Row = {
     'Kuqoshwe — sizokusiza ukuxhuma izinkokhelo ngemuva kokuphuma. Khumbula: qamba i-akhawunti ye-Yoco yakho bese wengeza izikhiye — kuze kube yilapho i-checkout ihlala ku-WhatsApp/i-imeyili.',
   reviewDomainAsk: 'Yisiphi isizinda osifunayo? (igama eliphelele lehost, kufaka phakathi i-www uma uyisebenzisa)',
   reviewGatewayAsk: 'Yiliphi ivenkile ethi yethimba lethu elingasethwa kuqala?',
-  reviewPanelReady: 'Sebenzisa iphaneli yokubuyekeza kwesokudla, bese uyaphuma uma ulungile.',
   reviewPanelLaunch: 'Sebenzisa iphaneli yokubuyekeza ukuhlela imininingwane, bese uchofoza **Phuma isayithi lami**.',
-  openChatAfterReview:
-    'Ubuyele engxoxweni. Ngicelwe ukushintsha okuthile, noma thepha **Buyela kuphaneli yokubuyekeza** uma usulungele ukuphuma.',
   defaultChangePrompt: 'Ngitshele ukuthi yini ofuna ukuyishintsha.',
   languageOtherPrompt: 'Ulimi luni olufunayo? Thayipha igama (isb. IsiPutukezi, IsiFulentshi).',
   languageTapFirst:
@@ -454,10 +443,7 @@ const xh: Row = {
     'Kuqoshiwe — siza kukunceda ukudibanisa iintlawulo emva kokupapasha. Khumbula: yenza i-akhawunti ye-Yoco yakho uze wongeze izitshixo — de kube kuhle i-checkout ihlala ku-WhatsApp/i-imeyili.',
   reviewDomainAsk: 'Yiyiphi idilesi yesizinda oyifunayo? (igama elipheleleyo, kuquka i-www ukuba uyisebenzisa)',
   reviewGatewayAsk: 'Luphi unyango olufuna iqela lethu alungiselele kuqala?',
-  reviewPanelReady: 'Sebenzisa ipaneli yophononongo kwesokunene, uze upapashe xa ulungile.',
   reviewPanelLaunch: 'Sebenzisa ipaneli yophononongo ukuhlela iinkcukacha, uze ucofe **Papasha isayithi yam**.',
-  openChatAfterReview:
-    'Ubuyele encokweni. Cela ukuba nditshintshe nto, okanye cofa **Buyela kupaneli yophononongo** xa ukulungele ukupapasha.',
   defaultChangePrompt: 'Ndixelele into ofuna ukuyitshintsha.',
   languageOtherPrompt: 'Luphi ulwimi olufunayo? Chwetheza igama (umz. IsiPhuthukezi, IsiFrentshi).',
   languageTapFirst:

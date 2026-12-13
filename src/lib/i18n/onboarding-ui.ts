@@ -68,12 +68,15 @@ export type UiKey =
   | 'planUpgradeProductHint'
   | 'changePlanButton'
   | 'accountEmailPrompt'
-  | 'accountNamesPrompt'
-  | 'accountNamesInvalid'
+  | 'accountFirstNamePrompt'
+  | 'accountFirstNameInvalid'
+  | 'accountLastNamePrompt'
+  | 'accountLastNameInvalid'
   | 'accountPasswordPrompt'
   | 'passwordFieldPlaceholder'
   | 'savePassword'
   | 'passwordSaved'
+  | 'bannerResolutionNote'
   | 'micUnavailableTooltip'
   | 'micRecordNoTranscribe'
   | 'voiceListeningLabel'
@@ -341,12 +344,15 @@ export const ONBOARDING_UI_KEYS: UiKey[] = [
   'planUpgradeProductHint',
   'changePlanButton',
   'accountEmailPrompt',
-  'accountNamesPrompt',
-  'accountNamesInvalid',
+  'accountFirstNamePrompt',
+  'accountFirstNameInvalid',
+  'accountLastNamePrompt',
+  'accountLastNameInvalid',
   'accountPasswordPrompt',
   'passwordFieldPlaceholder',
   'savePassword',
   'passwordSaved',
+  'bannerResolutionNote',
   'micUnavailableTooltip',
   'micRecordNoTranscribe',
   'voiceListeningLabel',
@@ -684,12 +690,16 @@ export const ONBOARDING_UI_EN: Record<UiKey, string> = {
   planUpgradeProductHint: 'Upgrade your plan to add more products, or finish adding products later.',
   changePlanButton: 'Change plan',
   accountEmailPrompt: 'What email should we use for your owner account?',
-  accountNamesPrompt: 'What is your first and last name? (e.g. Alex Johnson)',
-  accountNamesInvalid: 'Enter your first and last name separated by a space.',
+  accountFirstNamePrompt: 'What is your first name? (e.g. Alex)',
+  accountFirstNameInvalid: 'Enter your first name (no numbers or email addresses).',
+  accountLastNamePrompt: 'And what is your surname? (e.g. Johnson)',
+  accountLastNameInvalid: 'Enter your surname (no numbers or email addresses).',
   accountPasswordPrompt: 'Choose a password below — it never appears in the chat history.',
   passwordFieldPlaceholder: 'Create a strong password',
   savePassword: 'Save password',
   passwordSaved: 'Password saved securely',
+  bannerResolutionNote:
+    'This banner is {actual} px. The site looks sharpest at {target} px or larger, so it may look soft on large or high-density screens.',
   micUnavailableTooltip:
     'Voice typing needs Chrome or Edge. You can still type your answer.',
   micRecordNoTranscribe:
@@ -922,12 +932,16 @@ const af: Record<UiKey, string> = {
     'Gradeer jou plan op om meer produkte by te voeg, of maak later klaar met produkte.',
   changePlanButton: 'Verander plan',
   accountEmailPrompt: 'Watter e-pos vir jou eienaarsrekening?',
-  accountNamesPrompt: 'Wat is jou voor- en van? (bv. Alex Johnson)',
-  accountNamesInvalid: 'Voer jou voor- en van in, geskei deur ’n spasie.',
+  accountFirstNamePrompt: 'Wat is jou voornaam? (bv. Alex)',
+  accountFirstNameInvalid: 'Voer jou voornaam in (geen syfers of e-posadresse nie).',
+  accountLastNamePrompt: 'En wat is jou van? (bv. Johnson)',
+  accountLastNameInvalid: 'Voer jou van in (geen syfers of e-posadresse nie).',
   accountPasswordPrompt: 'Kies \'n wagwoord hieronder — dit verskyn nie in die kletsgeskiedenis nie.',
   passwordFieldPlaceholder: 'Skep \'n sterk wagwoord',
   savePassword: 'Stoor wagwoord',
   passwordSaved: 'Wagwoord veilig gestoor',
+  bannerResolutionNote:
+    'Hierdie banier is {actual} px. Die webwerf lyk die skerpste by {target} px of groter, so dit kan sag lyk op groot of hoë-digtheid skerms.',
   quickOptionsHint: 'Tik \'n opsie of tik hieronder',
   ownerEmailTypePrompt: 'Mooi — tik die e-posadres vir jou eienaarsrekening.',
   ownerEmailExampleTap:
@@ -1237,12 +1251,16 @@ const zu: Record<UiKey, string> = {
     'Thuthukisa uhlelo lwakho ukuze wengeze imikhiqizo eminingi, noma qeda kamuva.',
   changePlanButton: 'Shintsha uhlelo',
   accountEmailPrompt: 'Iliphi i-imeyili yomninimboni?',
-  accountNamesPrompt: 'Yini igama lakho lokuqala nesibongo? (isb. Alex Johnson)',
-  accountNamesInvalid: 'Faka igama lokuqala nesibongo, uhluke ngesikhala.',
+  accountFirstNamePrompt: 'Yini igama lakho lokuqala? (isb. Alex)',
+  accountFirstNameInvalid: 'Faka igama lakho lokuqala (ngaphandle kwezinombolo noma amakheli e-imeyili).',
+  accountLastNamePrompt: 'Futhi yini isibongo sakho? (isb. Johnson)',
+  accountLastNameInvalid: 'Faka isibongo sakho (ngaphandle kwezinombolo noma amakheli e-imeyili).',
   accountPasswordPrompt: 'Khetha iphasiwedi ngezansi — ayibonakali kumlolongo wencoko.',
   passwordFieldPlaceholder: 'Dala iphasiwedi eqinile',
   savePassword: 'Londoloza iphasiwedi',
   passwordSaved: 'Iphasiwedi ilondoloziwe',
+  bannerResolutionNote:
+    'Lesi bhanela singu-{actual} px. Isayithi libukeka licace kakhulu ku-{target} px noma ngaphezulu, ngakho lingabukeka lithambile ezikrinini ezinkulu noma ezinobuningi obuphezulu bamaphikseli.',
   quickOptionsHint: 'Thepha inketho noma thayipha ngezansi',
   ownerEmailTypePrompt: 'Kuhle — thayipha ikheli le-imeyili oyifunayo lomninimboni.',
   ownerEmailExampleTap:

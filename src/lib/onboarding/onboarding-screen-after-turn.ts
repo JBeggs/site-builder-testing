@@ -1,3 +1,4 @@
+import { OPTIONAL_EXTRAS_CONTINUE_TOKEN, OPTIONAL_EXTRAS_SKIP_TOKEN } from './optional-extras';
 import type { OnboardingPhase } from './types';
 
 export type OnboardingScreen = 'chat' | 'review' | 'answer_review' | 'progress';
@@ -26,6 +27,7 @@ function resolveScreen(input: {
   previousPhase: OnboardingPhase;
   nextPhase: OnboardingPhase;
   userOutbound: string;
+  answerReviewCompleted?: boolean;
 }): OnboardingScreen {
   const { currentScreen, previousPhase, nextPhase, userOutbound } = input;
   const askedReview = /go to review/i.test(userOutbound);
@@ -34,6 +36,16 @@ function resolveScreen(input: {
     return currentScreen === 'answer_review' ? 'answer_review' : 'chat';
   }
   if (nextPhase === 'open_chat') {
+    // Saving or skipping optional extras has nothing left to ask. Once the answers are
+    // checked, go straight back to the review panel. Before that, stay in chat: Check my
+    // answers is an AI call, so it must only start when the user asks for it.
+    if (
+      input.answerReviewCompleted === true &&
+      (userOutbound === OPTIONAL_EXTRAS_CONTINUE_TOKEN ||
+        userOutbound === OPTIONAL_EXTRAS_SKIP_TOKEN)
+    ) {
+      return 'review';
+    }
     return 'chat';
   }
   if (nextPhase === 'optional_extras' || nextPhase === 'feature_consent') {

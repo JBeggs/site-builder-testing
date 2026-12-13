@@ -141,7 +141,8 @@ export function useOnboardingBrandImageGeneration({
               onboardingStateRef.current,
               data.state,
               imageUrls,
-              data.candidateFullUrls
+              data.candidateFullUrls,
+              data.candidateFullSizes
             )
           : data.state
             ? { ...onboardingStateRef.current, ...data.state }

@@ -70,26 +70,22 @@ describe('onboarding email step quick replies', () => {
     assert.equal(turn.state.phase, 'account_names');
   });
 
-  it('owner names advance to password step', () => {
-    const messages: ChatMessage[] = [
-      ...seedOpeningMessages(),
-      userMsg('English'),
-      userMsg('Use a Gmail I check daily'),
-      userMsg('jody.owner@gmail.com'),
-      userMsg('Jody Owner'),
-    ];
-    let state: OnboardingState = stateAfterEnglishAndPlan(emailPhaseState());
-    state = runScriptedOnboardingTurn(messages.slice(0, 3), state).state;
-    state = {
-      ...state,
-      ownerEmailRegistration: ownerEmailRegistrationStamp('jody.owner@gmail.com', true),
+  it('owner names are asked as two separate steps: first name, then surname', () => {
+    const state: OnboardingState = {
+      ...stateAfterEnglishAndPlan(emailPhaseState()),
       email: 'jody.owner@gmail.com',
       phase: 'account_names',
     };
-    const turn = runScriptedOnboardingTurn(messages, state);
-    assert.equal(turn.state.firstName, 'Jody');
-    assert.equal(turn.state.lastName, 'Owner');
-    assert.equal(turn.state.phase, 'account_password');
+    const first = runScriptedOnboardingTurn([userMsg('Jody')], state);
+    assert.equal(first.state.firstName, 'Jody');
+    assert.equal(first.state.lastName, undefined);
+    assert.equal(first.state.phase, 'account_names');
+    assert.match(first.assistantMessage, /surname/i);
+    assert.doesNotMatch(first.assistantMessage, /first/i);
+    const second = runScriptedOnboardingTurn([userMsg('Jody'), userMsg('Owner')], first.state);
+    assert.equal(second.state.firstName, 'Jody');
+    assert.equal(second.state.lastName, 'Owner');
+    assert.equal(second.state.phase, 'account_password');
   });
 
   it('example email chip is not stored as the real owner email', () => {

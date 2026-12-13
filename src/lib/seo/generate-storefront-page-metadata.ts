@@ -7,6 +7,8 @@ import {
   type OwnerSeoPageId,
 } from './page-seo';
 import { mergeSiteMetadataWithIcons } from './metadata';
+import { wtString } from '@/lib/i18n/walkthrough-copy';
+import { walkthroughLangFromCookie } from '@/lib/server/walkthrough-lang-cookie';
 
 export async function generateStorefrontStaticPageMetadata(
   pageId: Exclude<OwnerSeoPageId, 'defaults'>,
@@ -14,7 +16,9 @@ export async function generateStorefrontStaticPageMetadata(
 ) {
   const config = await loadSiteConfigFromDisk();
   if (!config) {
-    return { title: 'Site' };
+    // Unlaunched builder at "/": tab title in the remembered walkthrough language.
+    const lang = (await walkthroughLangFromCookie()) ?? 'en';
+    return { title: wtString(lang, 'regionLabel') };
   }
   const resolved = resolveStaticPageSeo(config, pageId, pathname);
   const base = buildStorefrontMetadata({

@@ -58,3 +58,17 @@ export function imageUploadServerTypeError(): string {
 export function imageUploadServerSizeError(): string {
   return `Image is larger than ${formatMegabytes(IMAGE_UPLOAD_MAX_BYTES)}. The limit is 5 MB.`;
 }
+/** The image could not be saved in this browser, so it would be lost on reload. */
+export function imageUploadStoreFailedMessage(lang: ScriptedChatLang, detail: string): string {
+  const reason = detail.trim();
+  if (lang === 'af') {
+    return `Die prent kon nie in hierdie blaaier gestoor word nie, so dit is nie bygevoeg nie. Probeer weer of gebruik 'n ander blaaier. (${reason})`;
+  }
+  if (lang === 'zu') {
+    return `Isithombe asikwazanga ukulondolozwa kulesi siphequluli, ngakho asifakiwe. Zama futhi noma usebenzise esinye isiphequluli. (${reason})`;
+  }
+  if (lang === 'xh') {
+    return `Umfanekiso awukwazanga kugcinwa kwesi sikhangeli, ngoko awufakwanga. Zama kwakhona okanye usebenzise esinye isikhangeli. (${reason})`;
+  }
+  return `The image could not be saved in this browser, so it was not added. Try again or use another browser. (${reason})`;
+}

@@ -153,12 +153,16 @@ export const xh: Record<UiKey, string> = {
     'Thuthukisa iplani yakho ukuze wongeze iimveliso ezininzi, okanye gqiba kamva.',
   changePlanButton: 'Tshintsha iplani',
   accountEmailPrompt: 'Yeyiphi i-imeyile esiyisebenzisele i-akhawunti yakho yomnini?',
-  accountNamesPrompt: 'Yintoni igama lakho lokuqala nesibongo? (umz. Alex Johnson)',
-  accountNamesInvalid: 'Faka igama lokuqala nesibongo, lihlukaniswe lusithuba.',
+  accountFirstNamePrompt: 'Yintoni igama lakho lokuqala? (umz. Alex)',
+  accountFirstNameInvalid: 'Faka igama lakho lokuqala (ngaphandle kweenombolo okanye iidilesi ze-imeyile).',
+  accountLastNamePrompt: 'Kwaye sesiphi isibongo sakho? (umz. Johnson)',
+  accountLastNameInvalid: 'Faka isibongo sakho (ngaphandle kweenombolo okanye iidilesi ze-imeyile).',
   accountPasswordPrompt: 'Khetha iphasiwedi ngezantsi — ayizukubonakala kwimbali yencoko.',
   passwordFieldPlaceholder: 'Yenza iphasiwedi eqinile',
   savePassword: 'Gcina iphasiwedi',
   passwordSaved: 'Iphasiwedi igcinwe ngokukhuselekileyo',
+  bannerResolutionNote:
+    'Le bhanari ingu-{actual} px. Isayithi ibonakala icaca kakhulu kwi-{target} px okanye ngaphezulu, ngoko inokubonakala ithambile kwiiskrini ezinkulu okanye ezinobuninzi obuphezulu bamachaphaza.',
   micUnavailableTooltip:
     'Ukuchwetheza ngezwi kufuna i-Chrome okanye i-Edge. Ungasenza ukuchwetheza impendulo yakho.',
   micRecordNoTranscribe:

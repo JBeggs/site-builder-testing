@@ -1,3 +1,4 @@
+import { BANNER_TARGET_HEIGHT, BANNER_TARGET_WIDTH } from '@/lib/brand-image-spec';
 import { createHash, randomBytes } from 'crypto';
 import type { OnboardingState } from '@/lib/onboarding/types';
 import { markBrandImageGenerationCompleted } from '@/lib/onboarding/brand-image-generation-billing';
@@ -110,7 +111,7 @@ Business name: ${params.businessName}
 What they sell: ${params.whatYouSell}
 Brand colour: ${params.brandColor}
 ${notesLine ? `${notesLine}\n` : ''}
-Create **three distinct** wide hero banners (~1536×512 or similar landscape PNG) for a storefront homepage. No words, letters, brand name text, or lettering in the image — photography or illustration only. No stock watermarks.
+Create **three distinct** wide hero banners for a storefront homepage. Each PNG must be exactly ${BANNER_TARGET_WIDTH}×${BANNER_TARGET_HEIGHT} pixels (5:2 landscape), generated natively at that size: do not generate a smaller image and resize or upscale it, and do not downscale it. The site shows the banner full-width and crops it to a wide strip on large screens and to a squarer crop on phones, so keep the main subject in the centre and let the edges be plain background. No words, letters, brand name text, or lettering in the image — photography or illustration only. No stock watermarks.
 
 Save exactly three PNG files as Cursor run artifacts:
   ${BRAND_IMAGE_ARTIFACT_STORAGE_PREFIX}/${params.fileStem}-banner-1.png

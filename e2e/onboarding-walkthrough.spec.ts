@@ -2,7 +2,8 @@ import { test, expect, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { copyFileSync, readFileSync, writeFileSync } from 'fs';
 import path from 'path';
-import { WALKTHROUGH_COPY_EN } from '../src/lib/i18n/walkthrough-copy';
+import { WALKTHROUGH_COPY_EN, wtString } from '../src/lib/i18n/walkthrough-copy';
+import { uiString } from '../src/lib/i18n/onboarding-ui';
 
 /**
  * First-visit walkthrough before the chat wizard (sb_walkthrough_v1).
@@ -256,5 +257,124 @@ test.describe('first-visit walkthrough', () => {
     await expect(toggles.first()).toBeAttached();
     await expect(page.locator('button[aria-label="Switch to dark mode"]')).toHaveCount(0);
     await expect(page.locator('button[aria-label="Switch to light mode"]')).toHaveCount(0);
+  });
+
+  // Language picked in the walkthrough is remembered in sb_walkthrough_v1.
+  const storedLang = async (page: Page) => {
+    const raw = await flag(page);
+    return raw ? (JSON.parse(raw).lang ?? null) : null;
+  };
+
+  for (const vp of [
+    { width: 1280, height: 800 },
+    { width: 390, height: 844 },
+  ]) {
+    for (const lang of ['af', 'zu', 'xh'] as const) {
+      test(`${lang} ${vp.width}x${vp.height}: reopen after completing keeps the walkthrough language`, async ({
+        page,
+      }) => {
+        await page.setViewportSize(vp);
+        await openFresh(page);
+        await page.getByTestId(`walkthrough-lang-${lang}`).click();
+        await expect(walkthrough(page)).toHaveAttribute('lang', lang);
+        await goToStep(page, 'launch');
+        await page.getByTestId('walkthrough-finish').click();
+        await expect(wizardCard(page)).toBeVisible();
+        expect(await storedLang(page)).toBe(lang);
+
+        // Wizard header/chrome in that language; the wizard still asks its language question
+        // (no chat message is sent and no language answer is recorded for it).
+        const reopen = page.getByTestId('walkthrough-reopen');
+        await expect(reopen).toHaveAttribute('aria-label', wtString(lang, 'reopenAria'));
+        await expect(reopen).toHaveAttribute('title', wtString(lang, 'reopen'));
+        if (vp.width >= 640) await expect(reopen).toHaveText(wtString(lang, 'reopen'));
+        await expect(wizardCard(page)).toContainText(uiString(lang, 'assistantTitle'));
+        await expect(
+          wizardCard(page).locator(`button[aria-label="${uiString(lang, 'themeToDark')}"]`)
+        ).toHaveCount(1);
+        await expect(page.getByText(uiString(lang, 'collectedDetails')).first()).toBeAttached();
+        await expect(wizardCard(page)).toContainText('Which language would you like for this chat?');
+        await expect(page).toHaveTitle(wtString(lang, 'regionLabel'));
+        const progress = await page.evaluate(() =>
+          window.localStorage.getItem('sitebuilder_onboarding_progress_v1')
+        );
+        if (progress) expect(JSON.parse(progress).state?.chatLanguage ?? null).toBeNull();
+
+        await page.reload();
+        await expect(wizardCard(page)).toBeVisible();
+        await expect(reopen).toHaveAttribute('aria-label', wtString(lang, 'reopenAria'));
+
+        await reopen.click();
+        await expect(walkthrough(page)).toHaveAttribute('data-mode', 'reopen');
+        await expect(walkthrough(page)).toHaveAttribute('lang', lang);
+        const fragments = englishFragments();
+        for (const step of STEPS) {
+          await goToStep(page, step);
+          const text = await walkthrough(page).innerText();
+          const leaks = fragments.filter((f) => text.includes(f));
+          expect(leaks, `${lang}/${step} reopened English: ${leaks.join(' | ')}`).toEqual([]);
+          for (const word of ['Back to the builder', 'Next', 'Back', 'Step ', 'Site setup assistant', 'Language']) {
+            expect(text, `${lang}/${step} reopened contains "${word}"`).not.toContain(word);
+          }
+          expect(text).toContain(wtString(lang, 'backToBuilder'));
+          expect(text).toContain(wtString(lang, 'languageLabel'));
+          const labels = await walkthrough(page)
+            .locator('[aria-label]')
+            .evaluateAll((els) => els.map((e) => e.getAttribute('aria-label') || ''));
+          expect(labels).toContain(uiString(lang, 'themeToDark'));
+          expect(labels.filter((l) => /Switch to|How the site builder/.test(l))).toEqual([]);
+          const shots = process.env.WALKTHROUGH_SHOTS_DIR;
+          if (shots) {
+            await page.screenshot({
+              path: path.join(shots, `reopen-${lang}-${vp.width}-${STEPS.indexOf(step) + 1}-${step}.png`),
+              fullPage: true,
+            });
+          }
+        }
+        await page.getByTestId('walkthrough-skip').click();
+        await expect(wizardCard(page)).toBeVisible();
+
+        // Changing the language inside the reopened walkthrough is remembered too.
+        await reopen.click();
+        await page.getByTestId('walkthrough-lang-en').click();
+        await page.getByTestId('walkthrough-skip').click();
+        await expect(reopen).toHaveAttribute('aria-label', wtString('en', 'reopenAria'));
+        expect(await storedLang(page)).toBe('en');
+      });
+    }
+  }
+
+  test('a language answered in the wizard becomes the remembered walkthrough language', async ({ page }) => {
+    await openFresh(page);
+    await page.getByTestId('walkthrough-lang-af').click();
+    await page.getByTestId('walkthrough-skip').click();
+    await expect(wizardCard(page)).toBeVisible();
+    expect(await storedLang(page)).toBe('af');
+    await wizardCard(page).getByRole('button', { name: 'isiXhosa', exact: true }).click();
+    await expect(page.getByTestId('walkthrough-reopen')).toHaveAttribute(
+      'aria-label',
+      wtString('xh', 'reopenAria')
+    );
+    expect(await storedLang(page)).toBe('xh');
+    await page.getByTestId('walkthrough-reopen').click();
+    await expect(walkthrough(page)).toHaveAttribute('lang', 'xh');
+  });
+
+  test('/how-pricing-works tab title is localized and follows the remembered language', async ({ page }) => {
+    await page.goto('/how-pricing-works');
+    await expect(walkthrough(page)).toHaveAttribute('data-mode', 'page');
+    await expect(page).toHaveTitle(wtString('en', 'pageTitle'));
+    for (const lang of ['af', 'zu', 'xh'] as const) {
+      await page.getByTestId(`walkthrough-lang-${lang}`).click();
+      await expect(page).toHaveTitle(wtString(lang, 'pageTitle'));
+    }
+    await page.reload();
+    await expect(walkthrough(page)).toHaveAttribute('lang', 'xh');
+    await expect(page).toHaveTitle(wtString('xh', 'pageTitle'));
+    expect(await flag(page)).not.toBeNull();
+    await page.goto('/');
+    await expect(walkthrough(page)).toHaveAttribute('data-mode', 'first-visit');
+    await expect(walkthrough(page)).toHaveAttribute('lang', 'xh');
+    await expect(page).toHaveTitle(wtString('xh', 'regionLabel'));
   });
 });

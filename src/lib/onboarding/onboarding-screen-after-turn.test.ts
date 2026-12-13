@@ -35,6 +35,39 @@ describe('resolveOnboardingScreenAfterTurn', () => {
   });
 });
 
+describe('resolveOnboardingScreenAfterTurn after saving optional extras', () => {
+  for (const token of ['__extras_continue__', '__extras_skip__']) {
+    it('from ' + token + ' stays in chat until answers are checked (no automatic AI call), then goes to review', () => {
+      const base = {
+        currentScreen: 'chat' as const,
+        previousPhase: 'optional_extras' as const,
+        nextPhase: 'open_chat' as const,
+        userOutbound: token,
+      };
+      assert.equal(
+        resolveOnboardingScreenAfterTurn({ ...base, answerReviewCompleted: false }),
+        'chat'
+      );
+      assert.equal(
+        resolveOnboardingScreenAfterTurn({ ...base, answerReviewCompleted: true }),
+        'review'
+      );
+    });
+  }
+  it('stays in chat when the open_chat turn was not an extras save', () => {
+    assert.equal(
+      resolveOnboardingScreenAfterTurn({
+        currentScreen: 'chat',
+        previousPhase: 'payments_providers',
+        nextPhase: 'open_chat',
+        userOutbound: 'Yoco',
+        answerReviewCompleted: false,
+      }),
+      'chat'
+    );
+  });
+});
+
 describe('resolveOnboardingScreenAfterTurn answer-review gate', () => {
   it('opens Check my answers instead of review when the answer review is not completed', () => {
     assert.equal(
