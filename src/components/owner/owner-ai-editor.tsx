@@ -8,8 +8,10 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { BuilderChatComposer } from '@/components/chat/builder-chat-composer';
 import { VoiceChatControls } from '@/components/chat/voice-chat-controls';
 import type { OwnerChangeSet } from '@/lib/server/owner-change-schema';
-import { OWNER_OPTIONS_HINT } from '@/lib/owner/owner-editor-options';
-import { OWNER_EDITOR_TABS, type OwnerEditorTabId } from '@/lib/owner/owner-editor-tabs';
+import { ownerEditorAiProfile } from '@/lib/owner/owner-editor-ai-profile';
+import { type OwnerEditorTabId } from '@/lib/owner/owner-editor-tabs';
+import { OWNER_EDITOR_TABS } from '@/lib/owner/owner-editor-tabs';
+import { OwnerChangeSetPreview } from '@/components/owner/owner-change-preview';
 import {
   isOwnerSessionExpiredError,
   ownerAuthHeaders,
@@ -225,8 +227,7 @@ export function OwnerAiEditor({
     return <OwnerAiEditorDemoPreview />;
   }
 
-  const tabPlaceholder =
-  OWNER_EDITOR_TABS.find((t) => t.id === activeTab)?.label ?? 'this section';
+  const profile = ownerEditorAiProfile(activeTab);
 
   return (
     <Card className="mx-auto max-w-3xl overflow-hidden">
@@ -306,17 +307,15 @@ export function OwnerAiEditor({
           activeTab={activeTab}
           headers={headers}
           onQuickAction={send}
+          onPrefill={setInput}
           onError={setError}
           onSessionExpired={setSessionExpired}
         />
 
         <div className="space-y-3 border-t border-[var(--border)] pt-4">
-          <p className="text-sm text-[var(--muted)]">
-            AI request for <span className="font-medium text-[var(--foreground)]">{tabPlaceholder}</span>
-            . Changes that need a deploy show a preview before you apply.
-          </p>
+          <p className="text-sm text-[var(--muted)]">{profile.intro}</p>
           <div ref={logRef} data-testid="owner-assistant-log" className="max-h-64 space-y-2 overflow-y-auto rounded-lg border border-[var(--border)] bg-[var(--accent-soft)]/30 p-3 text-sm">
-            {messages.length === 0 && <p className="text-[var(--muted)]">{OWNER_OPTIONS_HINT}</p>}
+            {messages.length === 0 && <p className="text-[var(--muted)]">{profile.emptyHint}</p>}
             {messages.map((m, i) => (
               <p
                 key={i}
@@ -335,7 +334,7 @@ export function OwnerAiEditor({
             onChange={setInput}
             onSend={send}
             disabled={loading || deploying}
-            placeholder={`Ask AI about ${tabPlaceholder.toLowerCase()}…`}
+            placeholder={profile.placeholder}
             language={language}
             trailing={
               <>
@@ -366,9 +365,7 @@ export function OwnerAiEditor({
               <p className="font-medium text-amber-900 dark:text-amber-100">
                 Preview — {changeSet.summary}
               </p>
-              <pre className="mt-2 max-h-40 overflow-auto text-xs text-amber-950 dark:text-amber-50">
-                {JSON.stringify(changeSet, null, 2)}
-              </pre>
+              <OwnerChangeSetPreview changeSet={changeSet} onChange={setChangeSet} />
               <div className="mt-3 flex gap-2">
                 <Button onClick={apply} disabled={deploying}>
                   {deploying ? 'Deploying…' : 'Apply & deploy'}

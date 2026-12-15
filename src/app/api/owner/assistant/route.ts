@@ -16,7 +16,8 @@ import {
   reserveOwnerAiEdit,
 } from '@/lib/server/ai-usage-guard';
 import { featureConsentAccepted } from '@/lib/commerce/feature-consent';
-import { ownerEditorTabContext, type OwnerEditorTabId } from '@/lib/owner/owner-editor-tabs';
+import { ownerEditorTabContext, parseOwnerEditorTab } from '@/lib/owner/owner-editor-tabs';
+import { ownerTabHasCustomAi } from '@/lib/owner/owner-editor-ai-profile';
 
 export async function POST(request: Request) {
   try {
@@ -45,12 +46,18 @@ export async function POST(request: Request) {
     };
     const auth = ownerAiAuth(owner);
     const meterGemini = aiConfigured();
-    const tabNote = body.editorTab
-      ? `${ownerEditorTabContext(body.editorTab as OwnerEditorTabId)} `
-      : '';
-    const products = await serverListProducts(owner.accessToken, owner.companyId);
+    const editorTab = body.editorTab === undefined ? undefined : parseOwnerEditorTab(body.editorTab);
+    if (body.editorTab !== undefined && !editorTab) {
+      return NextResponse.json({ error: `Unknown editor section: ${body.editorTab}` }, { status: 400 });
+    }
+    const tabNote = editorTab ? `${ownerEditorTabContext(editorTab)} ` : '';
+    // Sections with their own AI profile do not edit products, so their list is not fetched.
+    const products = ownerTabHasCustomAi(editorTab)
+      ? []
+      : await serverListProducts(owner.accessToken, owner.companyId);
     const result = await proposeOwnerChanges({
       products,
+      editorTab,
       message: tabNote + body.message,
       language: body.language || config.preferredLanguage || 'en',
       config,

@@ -71,6 +71,10 @@ export const ownerChangeSetSchema = z.object({
         title: z.string().trim().min(1),
         excerpt: z.string().max(500).optional(),
         content: z.string().trim().min(1),
+        /** Short topic words shown with the post. */
+        tags: z.array(z.string().trim().min(1).max(40)).max(8).optional(),
+        /** Cover image: an https link the owner gave. */
+        heroImageUrl: z.string().trim().url().startsWith('https://').optional(),
         status: z.enum(['draft', 'published']).default('published'),
       })
     )

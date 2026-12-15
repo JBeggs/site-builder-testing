@@ -13,8 +13,36 @@ const UUID_B = '22222222-2222-4222-8222-222222222222';
  * - mentions "golf balls at R": a valid change set (remove two products, add one with the owner's price);
  * - "what you can do": a capabilities reply that already ends with the options hint, as the model was told to.
  */
-function ownerAssistantCannedAnswer(lastUser: string): string | null {
+function ownerAssistantCannedAnswer(lastUser: string, system: string): string | null {
   const text = lastUser.trim();
+  // Which section's prompt did the editor send? Lets a test prove the Blog section does not get the product prompt.
+  if (/prompt check/i.test(text)) {
+    return JSON.stringify({
+      reply: `Prompt check: blogSection=${/Blog section/.test(system)} productRules=${/Product rules/.test(system)}`,
+      changeSet: null,
+    });
+  }
+  if (/blog post about spring honey/i.test(text)) {
+    return JSON.stringify({
+      reply: 'Here is a draft about spring honey.',
+      changeSet: {
+        summary: 'Add blog post: Spring honey is here',
+        articles: [
+          {
+            action: 'create',
+            title: 'Spring honey is here',
+            excerpt: 'Our first honey of the season is ready.',
+            content: '<h2>The first jars</h2><p>The bees have been busy and the first jars are ready.</p>',
+            tags: ['honey', 'spring'],
+            status: 'draft',
+          },
+        ],
+      },
+    });
+  }
+  if (/title ideas/i.test(text)) {
+    return JSON.stringify({ reply: '1. Spring honey is here\n2. What the bees did this winter', changeSet: null });
+  }
   // Incomplete answer: a create with only a name. The app (not the model) must turn it into one question.
   if (/hockey sticks$/i.test(text)) {
     return JSON.stringify({
@@ -98,7 +126,8 @@ export async function POST(request: Request) {
   }
 
   const lastUser = [...(body.messages ?? [])].reverse().find((x) => x.role === 'user')?.content ?? '';
-  const ownerAssistant = ownerAssistantCannedAnswer(lastUser);
+  const system = (body.messages ?? []).find((x) => x.role === 'system')?.content ?? '';
+  const ownerAssistant = ownerAssistantCannedAnswer(lastUser, system);
   if (ownerAssistant !== null) {
     return NextResponse.json({ choices: [{ message: { content: ownerAssistant } }] });
   }

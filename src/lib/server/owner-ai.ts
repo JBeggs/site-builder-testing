@@ -7,10 +7,18 @@ import {
 } from './owner-assistant-output';
 import type { SiteConfig } from '@/lib/site-config';
 import { ownerKeepOrReplaceSentence } from '@/lib/i18n/owner-assistant-copy';
-import { OWNER_OPTIONS_HINT, OWNER_QUICK_ACTIONS, OWNER_NO_AI_HINT } from '@/lib/owner/owner-editor-options';
+import { OWNER_QUICK_ACTIONS, OWNER_NO_AI_HINT } from '@/lib/owner/owner-editor-options';
+import { ownerEditorAiProfile, ownerTabHasCustomAi, type OwnerAiCustomTab } from '@/lib/owner/owner-editor-ai-profile';
+import type { OwnerEditorTabId } from '@/lib/owner/owner-editor-tabs';
+import { ownerTabNoAiList, ownerTabPrompt } from './owner-tab-prompts';
 import type { AiEditReservation } from './ai-usage-store';
 
-function scriptedOwnerChange(message: string): OwnerChangeSet | null {
+/**
+ * Typed shorthand ("Add product: …", "about: …"). Sections with their own AI section only accept the shorthand that
+ * belongs to them: the loose matching below would turn "write a post about spring" into an About-page change.
+ */
+function scriptedOwnerChange(message: string, customTab: OwnerAiCustomTab | null): OwnerChangeSet | null {
+  if (customTab) return customTab === 'blog' ? scriptedBlogPost(message) : null;
   const lower = message.toLowerCase();
   const hex = message.match(/#[0-9A-Fa-f]{6}/);
   if (hex && /(color|colour|brand)/i.test(message)) {
@@ -47,22 +55,24 @@ function scriptedOwnerChange(message: string): OwnerChangeSet | null {
       ],
     };
   }
+  return scriptedBlogPost(message);
+}
+
+function scriptedBlogPost(message: string): OwnerChangeSet | null {
   const postMatch = message.match(/add (?:blog )?post[:\s]+([^:]+):\s*(.+)/i);
-  if (postMatch) {
-    return {
-      summary: `Add blog post ${postMatch[1].trim()}`,
-      articles: [
-        {
-          action: 'create',
-          title: postMatch[1].trim(),
-          content: `<p>${postMatch[2].trim()}</p>`,
-          excerpt: postMatch[2].trim().slice(0, 200),
-          status: 'published',
-        },
-      ],
-    };
-  }
-  return null;
+  if (!postMatch) return null;
+  return {
+    summary: `Add blog post ${postMatch[1].trim()}`,
+    articles: [
+      {
+        action: 'create',
+        title: postMatch[1].trim(),
+        content: `<p>${postMatch[2].trim()}</p>`,
+        excerpt: postMatch[2].trim().slice(0, 200),
+        status: 'published',
+      },
+    ],
+  };
 }
 
 export async function proposeOwnerChanges(params: {
@@ -70,6 +80,8 @@ export async function proposeOwnerChanges(params: {
   language: string;
   config: SiteConfig;
   history: { role: 'user' | 'assistant'; content: string }[];
+  /** The editor section the owner is in. Sections with their own AI profile get their own prompt and wording. */
+  editorTab?: OwnerEditorTabId;
   /** The owner's current products, so the model can update or remove them by id. */
   products?: { id: string; name: string; slug?: string }[];
   onBeforeGemini?: () => Promise<AiEditReservation>;
@@ -85,13 +97,16 @@ export async function proposeOwnerChanges(params: {
   quickReplies: { label: string; description?: string; message: string }[];
   metered: boolean;
 }> {
+  const tab = params.editorTab;
+  const customTab = ownerTabHasCustomAi(tab) ? tab : null;
+  const OWNER_OPTIONS_HINT = ownerEditorAiProfile(tab ?? 'brand').optionsHint;
   const quickReplies = OWNER_QUICK_ACTIONS.map((a) => ({
     label: a.label,
     description: a.description,
     message: a.message,
   }));
 
-  const scripted = scriptedOwnerChange(params.message);
+  const scripted = scriptedOwnerChange(params.message, customTab);
   if (scripted) {
     return {
       reply: `Proposed: ${scripted.summary}. Review below and click Apply or Cancel.\n\n${OWNER_OPTIONS_HINT}`,
@@ -104,7 +119,9 @@ export async function proposeOwnerChanges(params: {
   }
 
   if (!aiConfigured()) {
-    const list = OWNER_QUICK_ACTIONS.map((a) => `• ${a.label}: ${a.description}`).join('\n');
+    const list = customTab
+      ? ownerTabNoAiList(customTab)
+      : OWNER_QUICK_ACTIONS.map((a) => `• ${a.label}: ${a.description}`).join('\n');
     return {
       reply: `${OWNER_NO_AI_HINT}\n\n${OWNER_OPTIONS_HINT}\n${list}`,
       changeSet: null,
@@ -117,7 +134,7 @@ export async function proposeOwnerChanges(params: {
 
   const actionList = OWNER_QUICK_ACTIONS.map((a) => `• ${a.label} — ${a.description}`).join('\n');
   const productLines = (params.products ?? []).map((p) => `- ${p.id} — ${p.name}`).join('\n');
-  const system = `You are a site editor for a small business storefront. The owner writes in ${params.language}; reply in that language. All stored site fields MUST be English (translate). Available actions:
+  const system = customTab ? customTabSystem(customTab, params) : `You are a site editor for a small business storefront. The owner writes in ${params.language}; reply in that language. All stored site fields MUST be English (translate). Available actions:
 ${actionList}
 
 Return one JSON object and nothing else: {"reply": string, "changeSet": null | object}
@@ -189,4 +206,18 @@ Current site-config: ${JSON.stringify(params.config)}`;
     quickReplies,
     metered: true,
   };
+}
+
+function customTabSystem(
+  tab: Parameters<typeof ownerTabPrompt>[0],
+  params: { language: string; config: SiteConfig }
+): string {
+  return `${ownerTabPrompt(tab, params.config)}
+The owner writes in ${params.language}; reply in that language. Text you write for the site (post titles, drafts, excerpts, tags) is stored in the site's own language: write it in ${params.language} too, unless the owner asks otherwise.
+
+Return one JSON object and nothing else: {"reply": string, "changeSet": null | object}
+- "reply" is always required: plain text for the owner. Do not add a closing "use a button" sentence; the app adds it.
+- "changeSet" is null when you only answer, suggest or ask. Otherwise it MUST match this JSON Schema exactly (the "summary" field is always required):
+${ownerChangeSetJsonSchemaText()}
+- Collect what a change needs BEFORE proposing it. If something required is missing, set "changeSet" to null and ask ONE question listing every missing item. Never invent a value.`;
 }

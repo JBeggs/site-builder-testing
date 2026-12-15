@@ -1,0 +1,103 @@
+import { test, expect, type Page } from '@playwright/test';
+import { copyFileSync } from 'fs';
+import path from 'path';
+import { loginAsOwner } from './helpers/auth';
+
+/**
+ * Owner AI editor: each section has its own AI section (wording, buttons, prompt, what it fills).
+ * The AI provider is the e2e mock route, which answers by the owner's last message and can report which
+ * section's prompt it was sent.
+ */
+const fixtureConfig = path.join(__dirname, 'fixtures', 'site-config.json');
+const rootConfig = path.join(__dirname, '..', 'site-config.json');
+
+async function openEditor(page: Page, tab: string) {
+  expect((await page.request.post('/api/test/e2e/mock-ai-usage-reset')).ok()).toBeTruthy();
+  copyFileSync(fixtureConfig, rootConfig);
+  await loginAsOwner(page, '/owner?tab=editor');
+  await expect(page.getByRole('heading', { name: 'AI site editor' }).first()).toBeVisible({ timeout: 30_000 });
+  await page.getByRole('button', { name: tab, exact: true }).click();
+}
+
+async function send(page: Page, placeholder: string | RegExp, text: string) {
+  await page.getByPlaceholder(placeholder).fill(text);
+  await page.getByRole('button', { name: 'Send AI message' }).click();
+}
+
+async function expectNoHorizontalOverflow(page: Page) {
+  const m = await page.evaluate(() => ({
+    scrollWidth: document.documentElement.scrollWidth,
+    clientWidth: document.documentElement.clientWidth,
+  }));
+  expect(m.scrollWidth).toBeLessThanOrEqual(m.clientWidth + 1);
+}
+
+for (const vp of [
+  { name: 'desktop', width: 1280, height: 900 },
+  { name: 'phone-390', width: 390, height: 800 },
+  { name: 'phone-320', width: 320, height: 700 },
+]) {
+  test.describe(`owner AI sections (${vp.name})`, () => {
+    test.use({ viewport: { width: vp.width, height: vp.height } });
+
+    test('Blog: own wording and buttons, starter text, readable draft preview, Draft/Publish choice, blog prompt only', async ({
+      page,
+    }) => {
+      await openEditor(page, 'Blog');
+      await expect(page.getByText('AI for blog posts:')).toBeVisible();
+      await expect(page.getByText('Tell me what the post is about')).toBeVisible();
+      for (const label of ['Write a post', 'Title ideas', 'Write an excerpt', 'Suggest tags', 'Cover image idea']) {
+        await expect(page.getByRole('button', { name: label, exact: true })).toBeVisible();
+      }
+      // No products wording in the Blog AI section.
+      await expect(page.getByText('Add sample product')).toHaveCount(0);
+      await expect(page.getByRole('link', { name: 'Open the Newsroom' })).toHaveAttribute('href', '/news');
+
+      // A starter button fills the box and does not send anything.
+      const box = page.getByPlaceholder(/Describe the post you want/);
+      await page.getByRole('button', { name: 'Write a post', exact: true }).click();
+      await expect(box).toHaveValue('Write a blog post about ');
+      await expect(page.getByText('Preview —')).toHaveCount(0);
+
+      // Which prompt did the model get?
+      await send(page, /Describe the post you want/, 'Prompt check');
+      await expect(page.getByTestId('owner-assistant-log')).toContainText('blogSection=true productRules=false');
+
+      await send(page, /Describe the post you want/, 'Give me title ideas for spring');
+      const log = page.getByTestId('owner-assistant-log');
+      await expect(log).toContainText('What the bees did this winter');
+      // Replies end with the Blog section's own hint, not the shared one.
+      await expect(log).toContainText('Pick a button above to start a post');
+      await expect(log).not.toContainText('Use a quick action above');
+
+      await send(page, /Describe the post you want/, 'Write a blog post about spring honey');
+      await expect(page.getByText('Preview — Add blog post: Spring honey is here')).toBeVisible({ timeout: 30_000 });
+      const preview = page.getByTestId('owner-blog-preview-0');
+      await expect(preview).toContainText('Spring honey is here');
+      await expect(preview).toContainText('Our first honey of the season is ready.');
+      await expect(preview).toContainText('honey');
+      await expect(preview).toContainText('No cover image yet');
+      await expect(page.locator('pre')).toHaveCount(0);
+      const status = preview.getByLabel('Save as');
+      await expect(status).toHaveValue('draft');
+      await preview.getByText('Read the draft').click();
+      await expect(preview).toContainText('The bees have been busy');
+      await expectNoHorizontalOverflow(page);
+
+      // The owner's Draft/Publish choice is what gets applied.
+      await status.selectOption('published');
+      const apply = page.waitForRequest((r) => r.url().includes('/api/owner/apply') && r.method() === 'POST');
+      await page.getByRole('button', { name: 'Apply & deploy' }).click();
+      const sent = (await apply).postDataJSON() as { changeSet: { articles: { status: string; tags: string[]; title: string }[] } };
+      expect(sent.changeSet.articles[0]).toMatchObject({ status: 'published', tags: ['honey', 'spring'], title: 'Spring honey is here' });
+    });
+
+    test('Brand keeps the shared AI wording', async ({ page }) => {
+      await openEditor(page, 'Brand');
+      await expect(page.getByPlaceholder('Ask AI about brand…')).toBeVisible();
+      await expect(page.getByText('AI for blog posts:')).toHaveCount(0);
+      await send(page, 'Ask AI about brand…', 'Prompt check');
+      await expect(page.getByTestId('owner-assistant-log')).toContainText('blogSection=false productRules=true');
+    });
+  });
+}

@@ -23,6 +23,7 @@ import {
   readOwnerFetchJson,
 } from '@/lib/owner/owner-api-response';
 import { isOwnerSessionExpiredError, ownerFetch } from '@/lib/owner/owner-fetch';
+import { ownerEditorAiProfile, ownerTabHasCustomAi } from '@/lib/owner/owner-editor-ai-profile';
 import { cn } from '@/lib/utils';
 import { IMAGE_UPLOAD_ACCEPT_ATTR, validateImageUploadFile } from '@/lib/uploads/image-upload-policy';
 import { imageUploadRejectAlertMessage } from '@/lib/i18n/image-upload-messages';
@@ -56,6 +57,7 @@ export function OwnerEditorDirectControls({
   activeTab,
   headers,
   onQuickAction,
+  onPrefill,
   onError,
   onSessionExpired,
   onSaved,
@@ -63,6 +65,8 @@ export function OwnerEditorDirectControls({
   activeTab: OwnerEditorTabId;
   headers: () => Record<string, string>;
   onQuickAction: (message: string) => void;
+  /** Puts starter text in the AI box without sending it. */
+  onPrefill: (text: string) => void;
   onError: (message: string | null) => void;
   onSessionExpired: (v: boolean) => void;
   onSaved?: () => void;
@@ -176,7 +180,10 @@ export function OwnerEditorDirectControls({
     );
   }
 
-  const quick = OWNER_EDITOR_QUICK_BY_TAB[activeTab];
+  const aiProfile = ownerEditorAiProfile(activeTab);
+  const quick = ownerTabHasCustomAi(activeTab)
+    ? aiProfile.chips.map((c) => ({ label: c.label, message: c.text, mode: c.mode }))
+    : OWNER_EDITOR_QUICK_BY_TAB[activeTab].map((a) => ({ ...a, mode: 'send' as const }));
 
   const heroDraft = state.pageHeroes[heroPage] || {};
 
@@ -203,7 +210,7 @@ export function OwnerEditorDirectControls({
             type="button"
             size="sm"
             variant="outline"
-            onClick={() => onQuickAction(action.message)}
+            onClick={() => (action.mode === 'prefill' ? onPrefill(action.message) : onQuickAction(action.message))}
           >
             {action.label}
           </Button>
@@ -421,9 +428,9 @@ export function OwnerEditorDirectControls({
 
       {activeTab === 'blog' && (
         <div className="mt-4 space-y-2 text-sm text-[var(--muted)]">
-          <p>Manage articles and news posts from the owner menu.</p>
-          <Link href="/owner/news" className="font-medium text-[var(--accent)] underline">
-            Open blog / news
+          <p>Posts you save as a draft or publish from the AI box below are listed on the Newsroom page.</p>
+          <Link href="/news" className="font-medium text-[var(--accent)] underline">
+            Open the Newsroom
           </Link>
         </div>
       )}

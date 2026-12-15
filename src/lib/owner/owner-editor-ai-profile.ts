@@ -1,0 +1,58 @@
+import { OWNER_EDITOR_TABS, type OwnerEditorTabId } from './owner-editor-tabs';
+import { OWNER_OPTIONS_HINT } from './owner-editor-options';
+
+/** A suggestion chip in the AI section. "prefill" puts starter text in the box (the owner finishes it); "send" asks right away. */
+export type OwnerAiChip = { label: string; text: string; mode: 'prefill' | 'send' };
+
+export type OwnerEditorAiProfile = {
+  /** Line under the AI section's divider. */
+  intro: string;
+  /** Shown in the chat box before the first message. */
+  emptyHint: string;
+  placeholder: string;
+  /** Appended to every assistant reply (the app adds it, the model does not). */
+  optionsHint: string;
+  chips: OwnerAiChip[];
+};
+
+/** Sections whose AI section has its own prompt, chips and wording. */
+export const OWNER_AI_CUSTOM_TABS = ['blog'] as const;
+export type OwnerAiCustomTab = (typeof OWNER_AI_CUSTOM_TABS)[number];
+
+export function ownerTabHasCustomAi(tab: OwnerEditorTabId | string | undefined): tab is OwnerAiCustomTab {
+  return (OWNER_AI_CUSTOM_TABS as readonly string[]).includes(tab ?? '');
+}
+
+const CUSTOM: Record<OwnerAiCustomTab, OwnerEditorAiProfile> = {
+  blog: {
+    intro:
+      'AI for blog posts: it writes titles, drafts, excerpts and tags. You see the post and choose Draft or Publish before anything is saved.',
+    emptyHint:
+      'Tell me what the post is about, or start from a button above. I can write a full draft, suggest titles, write an excerpt, suggest tags or suggest a cover image.',
+    placeholder: 'Describe the post you want, e.g. "a post about our winter opening hours"…',
+    optionsHint: 'Pick a button above to start a post, or describe the post you want.',
+    chips: [
+      { label: 'Write a post', text: 'Write a blog post about ', mode: 'prefill' },
+      { label: 'Title ideas', text: 'Give me 5 title ideas for a blog post about ', mode: 'prefill' },
+      { label: 'Write an excerpt', text: 'Write a short excerpt (under 160 characters) for this post: ', mode: 'prefill' },
+      { label: 'Suggest tags', text: 'Suggest tags for this post: ', mode: 'prefill' },
+      { label: 'Cover image idea', text: 'Suggest a cover image for a blog post about ', mode: 'prefill' },
+      { label: 'Welcome post', text: 'Add blog post: Welcome: Thanks for visiting our new site!', mode: 'send' },
+    ],
+  },
+};
+
+const GENERIC_INTRO = 'Changes that need a deploy show a preview before you apply.';
+
+/** What the AI section shows and says for a section. Sections without their own profile keep the shared wording. */
+export function ownerEditorAiProfile(tab: OwnerEditorTabId): OwnerEditorAiProfile {
+  if (ownerTabHasCustomAi(tab)) return CUSTOM[tab];
+  const label = OWNER_EDITOR_TABS.find((t) => t.id === tab)?.label ?? 'this section';
+  return {
+    intro: `AI request for ${label}. ${GENERIC_INTRO}`,
+    emptyHint: OWNER_OPTIONS_HINT,
+    placeholder: `Ask AI about ${label.toLowerCase()}…`,
+    optionsHint: OWNER_OPTIONS_HINT,
+    chips: [],
+  };
+}

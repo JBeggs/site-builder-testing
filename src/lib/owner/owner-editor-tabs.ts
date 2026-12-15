@@ -33,12 +33,8 @@ export const OWNER_EDITOR_QUICK_BY_TAB: Record<OwnerEditorTabId, OwnerEditorQuic
     { label: 'Update about story', message: 'Update about: We are a friendly neighbourhood business serving our community.' },
   ],
   products: [{ label: 'Add sample product', message: 'Add product: Sample item, Great starter product, 99' }],
-  blog: [
-    {
-      label: 'Welcome post',
-      message: 'Add blog post: Welcome — Thanks for visiting our new site!',
-    },
-  ],
+  // Sections with their own AI profile take their buttons from owner-editor-ai-profile.ts.
+  blog: [],
   payments: [
     { label: 'Enable Yoco checkout', message: 'Enable Yoco and cash payments for checkout' },
     { label: 'Flat-rate shipping R89', message: 'Set flat-rate shipping to R89 and allow collection' },
@@ -58,4 +54,8 @@ export const OWNER_EDITOR_QUICK_BY_TAB: Record<OwnerEditorTabId, OwnerEditorQuic
 export function ownerEditorTabContext(tab: OwnerEditorTabId): string {
   const row = OWNER_EDITOR_TABS.find((t) => t.id === tab);
   return row ? `Owner is working in the "${row.label}" section of the site editor.` : '';
+}
+/** The editor section id for a request value, or undefined when it is not one of the sections. */
+export function parseOwnerEditorTab(value: string): OwnerEditorTabId | undefined {
+  return OWNER_EDITOR_TABS.find((tab) => tab.id === value)?.id;
 }

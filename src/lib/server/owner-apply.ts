@@ -81,6 +81,8 @@ export async function applyOwnerChangeSet(params: {
         excerpt: article.excerpt || article.content.replace(/<[^>]+>/g, '').slice(0, 200),
         status: article.status,
         category_id: newsCategoryId,
+        ...(article.tags?.length ? { tags: article.tags } : {}),
+        ...(article.heroImageUrl ? { hero_image_url: article.heroImageUrl } : {}),
       });
     }
   }
