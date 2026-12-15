@@ -43,6 +43,15 @@ function ownerAssistantCannedAnswer(lastUser: string, system: string): string | 
       },
     });
   }
+  if (/rewrite my about story/i.test(text)) {
+    return JSON.stringify({
+      reply: 'Here is a warmer About story. The facts are the same.',
+      changeSet: { summary: 'Rewrite the About story', siteConfig: { about: 'We bake bread every morning before sunrise.\n\nEverything is made in small batches, by hand.' } },
+    });
+  }
+  if (/outline/i.test(text)) {
+    return JSON.stringify({ reply: 'Home page outline:\n1. Welcome: who we are\n2. Our bread: what we bake', changeSet: null });
+  }
   if (/hero image/i.test(text)) {
     return JSON.stringify({ reply: 'A wide photo of loaves on a wooden counter in soft morning light, with calm space on the left.', changeSet: null });
   }

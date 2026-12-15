@@ -57,16 +57,19 @@ const CUSTOM: Record<OwnerAiCustomTab, OwnerEditorAiProfile> = {
   },
   pages: {
     intro:
-      'AI for page heroes: it writes the heading, subline and button text for a page\'s hero banner, and ideas for the hero image. Hero text you apply here is saved straight to your site; it does not deploy.',
+      'AI for pages and heroes: it writes hero text, your About story and tagline, and drafts page outlines, page titles and section copy. Hero text is saved straight to your site; an About or tagline change shows a preview and deploys when you apply it.',
     emptyHint:
-      'Ask for a hero heading and subline for a page, button text for the home hero, or an idea for a hero image. I use your business name, tagline and your site language.',
-    placeholder: 'Ask about a hero, e.g. "a warmer heading for my home page"…',
-    optionsHint: 'Pick a button above, or tell me which page\'s hero to write.',
+      'Ask for a hero heading and subline, a new About story, a page outline or the copy for one section. I use your business name, tagline and your site language, and I only use facts you give me.',
+    placeholder: 'Ask about a page, e.g. "a warmer heading for my home page"…',
+    optionsHint: 'Pick a button above, or tell me which page you want to work on.',
     chips: [
       { label: 'Hero heading + subline', text: 'Write a hero heading and subline for my ', mode: 'prefill' },
-      { label: 'Button text ideas', text: 'Give me 5 short button label ideas for my home page hero.', mode: 'send' },
       { label: 'Hero image idea', text: 'Describe a hero image that would suit my business, as a short prompt I can give a photographer or an image tool.', mode: 'send' },
-      { label: 'Shorter hero text', text: 'Make my home page hero shorter and clearer. Keep the meaning.', mode: 'send' },
+      { label: 'Rewrite About story', text: 'Rewrite my About story so it is warmer and clearer. Keep the facts the same.', mode: 'send' },
+      { label: 'Tagline ideas', text: 'Give me 5 tagline ideas for my business, each under 60 characters.', mode: 'send' },
+      { label: 'Page outline', text: 'Suggest an outline (the sections and what each one says) for my ', mode: 'prefill' },
+      { label: 'Page title ideas', text: 'Give me 5 title ideas for my ', mode: 'prefill' },
+      { label: 'Section copy', text: 'Write a short section for my page about: ', mode: 'prefill' },
     ],
   },
 };

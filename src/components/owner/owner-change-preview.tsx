@@ -25,8 +25,15 @@ export function changeSetDeploys(changeSet: OwnerChangeSet): boolean {
   return !changeSet.pageHeroes || others.some(([, v]) => v !== undefined);
 }
 
-function onlyHeroes(changeSet: OwnerChangeSet): boolean {
-  return Boolean(changeSet.pageHeroes) && !changeSetDeploys(changeSet);
+/** Hero text, About story and tagline: changes the owner can read as plain text. */
+function onlyPageText(changeSet: OwnerChangeSet): boolean {
+  const sc = changeSet.siteConfig;
+  const siteTextOnly = !sc || Object.entries(sc).every(([k, v]) => v === undefined || k === 'about' || k === 'tagline');
+  const others = Object.entries(changeSet).filter(
+    ([key]) => key !== 'summary' && key !== 'pageHeroes' && key !== 'siteConfig'
+  );
+  const hasText = Boolean(changeSet.pageHeroes) || Boolean(sc?.about || sc?.tagline);
+  return hasText && siteTextOnly && others.every(([, v]) => v === undefined);
 }
 
 function onlyArticles(changeSet: OwnerChangeSet): boolean {
@@ -39,7 +46,7 @@ function HeroField({ label, value }: { label: string; value: string }) {
     <div>
       <dt className="font-medium text-[var(--foreground)]">{label}</dt>
       <dd className="break-words text-[var(--foreground)]">
-        {value} {label === 'Heading' || label === 'Subline' ? <span className="whitespace-nowrap text-[var(--muted)]">({value.length} characters)</span> : null}
+        {value} {label === 'Heading' || label === 'Subline' || label === 'Tagline' ? <span className="whitespace-nowrap text-[var(--muted)]">({value.length} characters)</span> : null}
       </dd>
     </div>
   );
@@ -107,9 +114,22 @@ export function OwnerChangeSetPreview({
   changeSet: OwnerChangeSet;
   onChange: (next: OwnerChangeSet) => void;
 }) {
-  if (onlyHeroes(changeSet)) {
+  if (onlyPageText(changeSet)) {
+    const sc = changeSet.siteConfig;
     return (
       <div className="mt-3 space-y-3">
+        {sc?.tagline ? (
+          <div data-testid="owner-tagline-preview" className="rounded-lg border border-[var(--border)] bg-[var(--surface)] p-4 text-sm">
+            <HeroField label="Tagline" value={sc.tagline} />
+          </div>
+        ) : null}
+        {sc?.about ? (
+          <div data-testid="owner-about-preview" className="rounded-lg border border-[var(--border)] bg-[var(--surface)] p-4">
+            <p className="text-xs font-semibold uppercase text-[var(--muted)]">About story (new)</p>
+            <p className="mt-2 max-h-60 overflow-y-auto whitespace-pre-wrap break-words text-sm text-[var(--foreground)]">{sc.about}</p>
+            <p className="mt-2 text-xs text-[var(--muted)]">{sc.about.split(/\s+/).filter(Boolean).length} words</p>
+          </div>
+        ) : null}
         {Object.entries(changeSet.pageHeroes ?? {}).map(([page, hero]) => (
           <div key={page} data-testid={`owner-hero-preview-${page}`} className="rounded-lg border border-[var(--border)] bg-[var(--surface)] p-4">
             <p className="text-xs font-semibold uppercase text-[var(--muted)]">{page} page hero</p>
@@ -122,7 +142,11 @@ export function OwnerChangeSetPreview({
             </dl>
           </div>
         ))}
-        <p className="text-xs text-[var(--muted)]">Saved straight to your site when you apply. Nothing is deployed.</p>
+        <p className="text-xs text-[var(--muted)]">
+          {changeSetDeploys(changeSet)
+            ? 'Applying this deploys your site, which takes a minute or two.'
+            : 'Saved straight to your site when you apply. Nothing is deployed.'}
+        </p>
       </div>
     );
   }

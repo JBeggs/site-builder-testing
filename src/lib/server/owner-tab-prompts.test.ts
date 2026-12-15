@@ -104,3 +104,19 @@ describe('heroes AI prompt and change set', () => {
     assert.equal(changeSetDeploys({ summary: 'x', siteConfig: { tagline: 'T' } }), true);
   });
 });
+
+describe('pages AI prompt', () => {
+  const prompt = ownerTabPrompt('pages', { ...config, about: 'We keep bees on a farm outside town.' } as SiteConfig);
+
+  it('covers About story, tagline, outlines, titles and section copy, with the current About story', () => {
+    for (const s of ['About story', 'first person plural', 'Page outline', 'Page title ideas', 'Section copy', 'We keep bees on a farm outside town.', 'Never invent', 'deploys the site']) {
+      assert.ok(prompt.includes(s), s);
+    }
+  });
+
+  it('accepts an About story and tagline change and still rejects non-string values', () => {
+    const ok = ownerChangeSetSchema.parse({ summary: 'About', siteConfig: { about: 'We bake.', tagline: 'Fresh daily' } });
+    assert.equal(ok.siteConfig?.tagline, 'Fresh daily');
+    assert.throws(() => ownerChangeSetSchema.parse({ summary: 'x', siteConfig: { about: 5 } }));
+  });
+});

@@ -122,26 +122,26 @@ for (const vp of [
 
     test('Heroes: own wording and buttons, current heroes in the prompt, hero preview saves without deploying', async ({ page }) => {
       await openEditor(page, 'Pages and heroes');
-      await expect(page.getByText('AI for page heroes:')).toBeVisible();
-      for (const label of ['Hero heading + subline', 'Button text ideas', 'Hero image idea', 'Shorter hero text']) {
+      await expect(page.getByText('AI for pages and heroes:')).toBeVisible();
+      for (const label of ['Hero heading + subline', 'Hero image idea', 'Rewrite About story', 'Tagline ideas', 'Page outline', 'Page title ideas', 'Section copy']) {
         await expect(page.getByRole('button', { name: label, exact: true })).toBeVisible();
       }
       await expect(page.getByText('Refresh home welcome')).toHaveCount(0);
-      const box = page.getByPlaceholder(/Ask about a hero/);
+      const box = page.getByPlaceholder(/Ask about a page/);
       await page.getByRole('button', { name: 'Hero heading + subline', exact: true }).click();
       await expect(box).toHaveValue('Write a hero heading and subline for my ');
 
-      await send(page, /Ask about a hero/, 'Prompt check');
+      await send(page, /Ask about a page/, 'Prompt check');
       const log = page.getByTestId('owner-assistant-log');
       await expect(log).toContainText('blogSection=false productRules=false seoSection=false pagesSection=true');
-      await send(page, /Ask about a hero/, 'Hero audit check');
+      await send(page, /Ask about a page/, 'Hero audit check');
       await expect(log).toContainText('home: heading');
 
       await page.getByRole('button', { name: 'Hero image idea', exact: true }).click();
       await expect(log).toContainText('calm space on the left');
       await expect(page.getByText('Preview —')).toHaveCount(0);
 
-      await send(page, /Ask about a hero/, 'Write a hero heading and subline for my home page');
+      await send(page, /Ask about a page/, 'Write a hero heading and subline for my home page');
       await expect(page.getByText('Preview — Update the home hero')).toBeVisible({ timeout: 30_000 });
       const preview = page.getByTestId('owner-hero-preview-home');
       await expect(preview).toContainText('Fresh bread, baked at dawn');
@@ -171,6 +171,32 @@ for (const vp of [
       await page.getByRole('button', { name: 'Pages and heroes', exact: true }).click();
       await expect(page.getByLabel('Heading', { exact: true })).toHaveValue('Fresh bread, baked at dawn', { timeout: 30_000 });
       await expect(page.getByLabel('Button label (optional)')).toHaveValue('Shop bread');
+    });
+
+    test('Pages: outline is a reply, About story is a readable preview that deploys', async ({ page }) => {
+      await openEditor(page, 'Pages and heroes');
+      const box = page.getByPlaceholder(/Ask about a page/);
+      await page.getByRole('button', { name: 'Page outline', exact: true }).click();
+      await expect(box).toHaveValue('Suggest an outline (the sections and what each one says) for my ');
+      await send(page, /Ask about a page/, 'Suggest an outline for my home page');
+      const log = page.getByTestId('owner-assistant-log');
+      await expect(log).toContainText('Home page outline');
+      await expect(log).toContainText('Pick a button above, or tell me which page you want to work on.');
+      await expect(page.getByText('Preview —')).toHaveCount(0);
+
+      await page.getByRole('button', { name: 'Rewrite About story', exact: true }).click();
+      await expect(page.getByText('Preview — Rewrite the About story')).toBeVisible({ timeout: 30_000 });
+      const about = page.getByTestId('owner-about-preview');
+      await expect(about).toContainText('We bake bread every morning before sunrise.');
+      await expect(about).toContainText('words');
+      await expect(page.getByText('Applying this deploys your site')).toBeVisible();
+      await expect(page.locator('pre')).toHaveCount(0);
+      await expectNoHorizontalOverflow(page);
+
+      const apply = page.waitForRequest((r) => r.url().includes('/api/owner/apply') && r.method() === 'POST');
+      await page.getByRole('button', { name: 'Apply & deploy' }).click();
+      const sent = (await apply).postDataJSON() as { changeSet: { siteConfig: { about: string } } };
+      expect(sent.changeSet.siteConfig.about).toContain('We bake bread every morning');
     });
 
     test('Brand keeps the shared AI wording', async ({ page }) => {
