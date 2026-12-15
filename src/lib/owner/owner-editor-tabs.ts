@@ -32,10 +32,7 @@ export const OWNER_EDITOR_QUICK_BY_TAB: Record<OwnerEditorTabId, OwnerEditorQuic
   products: [{ label: 'Add sample product', message: 'Add product: Sample item, Great starter product, 99' }],
   // Sections with their own AI profile take their buttons from owner-editor-ai-profile.ts.
   blog: [],
-  payments: [
-    { label: 'Enable Yoco checkout', message: 'Enable Yoco and cash payments for checkout' },
-    { label: 'Flat-rate shipping R89', message: 'Set flat-rate shipping to R89 and allow collection' },
-  ],
+  payments: [],
   seo: [
     {
       label: 'Homepage meta (AI deploy)',

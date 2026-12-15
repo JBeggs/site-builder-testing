@@ -16,7 +16,7 @@ export type OwnerEditorAiProfile = {
 };
 
 /** Sections whose AI section has its own prompt, chips and wording. */
-export const OWNER_AI_CUSTOM_TABS = ['blog', 'seo', 'pages'] as const;
+export const OWNER_AI_CUSTOM_TABS = ['blog', 'seo', 'pages', 'payments'] as const;
 export type OwnerAiCustomTab = (typeof OWNER_AI_CUSTOM_TABS)[number];
 
 export function ownerTabHasCustomAi(tab: OwnerEditorTabId | string | undefined): tab is OwnerAiCustomTab {
@@ -70,6 +70,21 @@ const CUSTOM: Record<OwnerAiCustomTab, OwnerEditorAiProfile> = {
       { label: 'Page outline', text: 'Suggest an outline (the sections and what each one says) for my ', mode: 'prefill' },
       { label: 'Page title ideas', text: 'Give me 5 title ideas for my ', mode: 'prefill' },
       { label: 'Section copy', text: 'Write a short section for my page about: ', mode: 'prefill' },
+    ],
+  },
+  payments: {
+    intro:
+      'AI for payments and shipping: plain explanations of the options and help with checkout and shipping wording. It never asks for or handles passwords, keys or card details.',
+    emptyHint:
+      'Ask what a payment or shipping option means, or for wording for your checkout, shipping and returns notes. Keys and secrets are never entered here.',
+    placeholder: 'Ask about payments or shipping, e.g. "explain collection vs delivery"…',
+    optionsHint: 'Change the settings with the controls above; I can only explain and suggest wording.',
+    chips: [
+      { label: 'Explain my options', text: 'Explain, in plain words, the payment and shipping options I have and who each suits.', mode: 'send' },
+      { label: 'Shipping note wording', text: 'Write a short, friendly shipping note for my checkout page.', mode: 'send' },
+      { label: 'Collection wording', text: 'Write a short note for customers who choose to collect their order.', mode: 'send' },
+      { label: 'Returns wording', text: 'Write a short, clear returns note for my shop.', mode: 'send' },
+      { label: 'Check my settings', text: 'Look at my current payment and shipping settings and point out anything customers might find confusing.', mode: 'send' },
     ],
   },
 };

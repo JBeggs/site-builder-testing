@@ -179,6 +179,9 @@ Current site-config: ${JSON.stringify(params.config)}`;
           (m) => m.role === 'assistant' && m.content.includes(ownerKeepOrReplaceSentence(params.language))
         ),
     });
+    if (customTab === 'payments' && parsed.kind !== 'needs_info' && parsed.changeSet) {
+      throw new Error('The payments assistant returned a settings change, which this section does not apply. Change settings with the controls above.');
+    }
   } catch (err) {
     // A call whose answer cannot be used is refunded the same way as a failed call.
     if (reservation && params.onGeminiFailed) {
@@ -212,6 +215,12 @@ function customTabSystem(
   tab: Parameters<typeof ownerTabPrompt>[0],
   params: { language: string; config: SiteConfig }
 ): string {
+  if (tab === 'payments') {
+    return `${ownerTabPrompt(tab, params.config)}
+The owner writes in ${params.language}; reply in that language.
+
+Return one JSON object and nothing else: {"reply": string, "changeSet": null}. "changeSet" is always null in this section.`;
+  }
   return `${ownerTabPrompt(tab, params.config)}
 The owner writes in ${params.language}; reply in that language. Text you write for the site (post titles, drafts, excerpts, tags) is stored in the site's own language: write it in ${params.language} too, unless the owner asks otherwise.
 

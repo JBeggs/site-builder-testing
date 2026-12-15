@@ -18,7 +18,7 @@ function ownerAssistantCannedAnswer(lastUser: string, system: string): string | 
   // Which section's prompt did the editor send? Lets a test prove the Blog section does not get the product prompt.
   if (/prompt check/i.test(text)) {
     return JSON.stringify({
-      reply: `Prompt check: blogSection=${/Blog section/.test(system)} productRules=${/Product rules/.test(system)} seoSection=${/SEO section/.test(system)} pagesSection=${/Pages and heroes section/.test(system)}`,
+      reply: `Prompt check: blogSection=${/Blog section/.test(system)} productRules=${/Product rules/.test(system)} seoSection=${/SEO section/.test(system)} pagesSection=${/Pages and heroes section/.test(system)} paymentsSection=${/Payments and shipping section/.test(system)}`,
       changeSet: null,
     });
   }
@@ -48,6 +48,15 @@ function ownerAssistantCannedAnswer(lastUser: string, system: string): string | 
       reply: 'Here is a warmer About story. The facts are the same.',
       changeSet: { summary: 'Rewrite the About story', siteConfig: { about: 'We bake bread every morning before sunrise.\n\nEverything is made in small batches, by hand.' } },
     });
+  }
+  if (/payments audit check/i.test(text)) {
+    return JSON.stringify({ reply: 'Settings seen: ' + (system.split('Current settings')[1] ?? '').split('Rules:')[0].replace(/\s+/g, ' ').trim(), changeSet: null });
+  }
+  if (/api key|sk_live|secret key/i.test(text)) {
+    return JSON.stringify({ reply: 'Please do not share keys here; they are added where the provider is connected.', changeSet: null });
+  }
+  if (/collection|collect/i.test(text)) {
+    return JSON.stringify({ reply: 'Collecting your order: pick it up from our shop during opening hours.', changeSet: null });
   }
   if (/outline/i.test(text)) {
     return JSON.stringify({ reply: 'Home page outline:\n1. Welcome: who we are\n2. Our bread: what we bake', changeSet: null });

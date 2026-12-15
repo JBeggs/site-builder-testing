@@ -199,6 +199,31 @@ for (const vp of [
       expect(sent.changeSet.siteConfig.about).toContain('We bake bread every morning');
     });
 
+    test('Payments: plain explanations, current settings in the prompt, never a settings change', async ({ page }) => {
+      await openEditor(page, 'Payments and shipping');
+      await expect(page.getByText('AI for payments and shipping:')).toBeVisible();
+      for (const label of ['Explain my options', 'Shipping note wording', 'Collection wording', 'Returns wording', 'Check my settings']) {
+        await expect(page.getByRole('button', { name: label, exact: true })).toBeVisible();
+      }
+      await expect(page.getByText('Enable Yoco checkout')).toHaveCount(0);
+      await expect(page.getByText('Flat-rate shipping R89')).toHaveCount(0);
+
+      await send(page, /Ask about payments or shipping/, 'Prompt check');
+      const log = page.getByTestId('owner-assistant-log');
+      await expect(log).toContainText('blogSection=false productRules=false seoSection=false pagesSection=false paymentsSection=true');
+      await send(page, /Ask about payments or shipping/, 'Payments audit check');
+      await expect(log).toContainText('Settings seen: (what the owner has chosen now): Payment methods: cash');
+      await expect(log).toContainText('Collection: allowed');
+
+      await page.getByRole('button', { name: 'Collection wording', exact: true }).click();
+      await expect(log).toContainText('pick it up from our shop');
+      await send(page, /Ask about payments or shipping/, 'my sk_live secret key is abc');
+      await expect(log).toContainText('do not share keys here');
+      await expect(page.getByText('Preview —')).toHaveCount(0);
+      await expect(page.getByRole('button', { name: /^Apply/ })).toHaveCount(0);
+      await expectNoHorizontalOverflow(page);
+    });
+
     test('Brand keeps the shared AI wording', async ({ page }) => {
       await openEditor(page, 'Brand');
       await expect(page.getByPlaceholder('Ask AI about brand…')).toBeVisible();

@@ -120,3 +120,25 @@ describe('pages AI prompt', () => {
     assert.throws(() => ownerChangeSetSchema.parse({ summary: 'x', siteConfig: { about: 5 } }));
   });
 });
+
+describe('payments AI prompt', () => {
+  const prompt = ownerTabPrompt('payments', {
+    ...config,
+    commerce: { paymentProviders: ['yoco', 'cash'], flatRateShippingZar: 89, collectionEnabled: true },
+  } as SiteConfig);
+
+  it('lists the current settings and the rules about secrets and settings changes', () => {
+    for (const s of ['Payment methods: yoco, cash', 'Flat-rate shipping: R89', 'Collection: allowed', 'Never ask for, accept or repeat', 'always set changeSet to null', 'Do not state fees']) {
+      assert.ok(prompt.includes(s), s);
+    }
+  });
+
+  it('says free delivery when the flat rate is 0', () => {
+    const free = ownerTabPrompt('payments', config);
+    assert.ok(free.includes('R0 (free delivery)'));
+  });
+
+  it('has no product rules or change-set examples', () => {
+    assert.ok(!/Product rules/.test(prompt));
+  });
+});

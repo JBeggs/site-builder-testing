@@ -7,6 +7,7 @@ import {
   SEO_TITLE_MAX,
   seoAuditText,
 } from './owner-seo-audit';
+import { commerceSettingsSchema } from '@/lib/site-config-commerce';
 import { ownerSeoPagesForConfig } from '@/lib/seo/page-seo';
 import { resolveStorefrontPageHero, type StorefrontPageHeroId } from '@/lib/seo/page-hero-content';
 
@@ -84,11 +85,36 @@ Page copy rules:
 - Write in the site's language. Use only facts the owner gave or that are in the business details above. Never invent awards, years in business, prices, team names or promises.`;
 
 
+const PAYMENTS_PROMPT = (config: SiteConfig) => `You are the AI helper in the Payments and shipping section of the site editor. You explain the payment and shipping options in plain words and write short wording for the checkout, shipping, collection and returns notes. You cannot change any setting: the owner changes settings with the controls in this section. For products, blog posts, SEO or pages, tell the owner to open that section's tab.
+${businessContext(config)}
+Current settings (what the owner has chosen now):
+${commerceContext(config)}
+Rules:
+- Never ask for, accept or repeat passwords, API keys, secret keys, merchant or account IDs, card numbers or bank details. If the owner pastes one, tell them not to share it here and that the keys are added where the payment provider is connected (the Settings page), not in this chat. Do not repeat the value.
+- The reply is the only output: always set changeSet to null.
+- Options in plain words: PayFast and Yoco are card payment services (the customer pays by card or instant EFT on a secure page of the provider and the money goes to the owner's own provider account); Cash means the customer pays when they collect or receive the order. Collection means the customer picks the order up themselves; flat-rate shipping means one fixed delivery price for every order. Say who each suits in one sentence.
+- Do not state fees, payout times or whether a provider is connected or working: you cannot see that. Say the owner can check it with the provider. Do not promise delivery times.
+- Wording for notes: 2 to 4 short friendly sentences the owner can paste, using only the settings above (for example the flat-rate price) and facts the owner gave. Mention nothing the settings do not support.
+- "Check my settings": go through the current settings and point out anything customers may find confusing, for example no way to pay, delivery price 0 (free delivery: confirm that is intended) or collection off with no delivery price. Be concrete and brief.`;
+
+function commerceContext(config: SiteConfig): string {
+  const c = commerceSettingsSchema.parse(config.commerce ?? {});
+  return [
+    `Payment methods: ${c.paymentProviders.join(', ') || '(none)'}`,
+    `Online card checkout: ${c.onlineCheckoutEnabled ? 'on' : 'off'}`,
+    `Orders sent by WhatsApp or email instead of card payment: ${c.whatsappEmailEnquiriesEnabled ? 'on' : 'off'}`,
+    `Flat-rate shipping: ${c.flatRateShippingZar > 0 ? 'R' + c.flatRateShippingZar : 'R0 (free delivery)'}`,
+    `Collection: ${c.collectionEnabled ? 'allowed' : 'not allowed'}`,
+    `Courier Guy live rates: ${c.courierGuyRates ? 'on' : 'off'}`,
+  ].join('\n');
+}
+
 /** The section-specific part of the assistant's system prompt, or null for sections that use the shared prompt. */
 export function ownerTabPrompt(tab: OwnerAiCustomTab, config: SiteConfig): string {
   if (tab === 'blog') return BLOG_PROMPT(config);
   if (tab === 'seo') return SEO_PROMPT(config);
   if (tab === 'pages') return PAGES_PROMPT(config);
+  if (tab === 'payments') return PAYMENTS_PROMPT(config);
   throw new Error(`No AI prompt for section "${tab}"`);
 }
 
