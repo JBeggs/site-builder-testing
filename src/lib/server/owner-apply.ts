@@ -34,8 +34,8 @@ export async function applyOwnerChangeSet(params: {
       overlay: { ...previous, pageHeroes },
     });
     // Hero text is read from the saved settings at request time: when that is the only change there is nothing to deploy.
-    const { summary: _summary, pageHeroes: _heroes, ...others } = params.changeSet;
-    if (Object.values(others).every((v) => v === undefined)) return {};
+    const onlyHeroes = Object.entries(params.changeSet).every(([key, v]) => key === 'summary' || key === 'pageHeroes' || v === undefined);
+    if (onlyHeroes) return {};
   }
 
   let company = await serverGetCompany(params.accessToken, params.companyId);
