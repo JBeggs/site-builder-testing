@@ -8,6 +8,7 @@ import {
   seoAuditText,
 } from './owner-seo-audit';
 import { ownerSeoPagesForConfig } from '@/lib/seo/page-seo';
+import { resolveStorefrontPageHero, type StorefrontPageHeroId } from '@/lib/seo/page-hero-content';
 
 /** Plain text about the business that every section prompt starts from (never secrets, never the whole config). */
 function businessContext(config: SiteConfig): string {
@@ -47,10 +48,39 @@ Rules:
 SEO audit (worked out by the app from the saved settings; trust it):
 ${seoAuditText(config)}`;
 
+/** What each page's hero says right now (saved text, or the automatic default the site shows). */
+function heroContext(config: SiteConfig): string {
+  return ownerSeoPagesForConfig(config)
+    .filter((p) => p !== 'defaults')
+    .map((page) => {
+      const hero = resolveStorefrontPageHero(config, page as StorefrontPageHeroId);
+      const parts = [`heading "${hero.heading}"`];
+      if (hero.subline) parts.push(`subline "${hero.subline}"`);
+      if (hero.buttonLabel) parts.push(`button "${hero.buttonLabel}"`);
+      parts.push(hero.imageUrl ? 'has an image' : 'no image');
+      return `- ${page}: ${parts.join('; ')}`;
+    })
+    .join('\n');
+}
+
+const PAGES_PROMPT = (config: SiteConfig) => `You are the AI helper in the Pages and heroes section of the site editor. Right now you help with page heroes: the heading, subline and button text of the banner at the top of a page, and ideas for the hero image. For products, payments, SEO or blog posts, tell the owner to open that section's tab.
+${businessContext(config)}
+Current heroes (what visitors see now):
+${heroContext(config)}
+Hero rules:
+- To change hero text, propose changeSet.pageHeroes with only the pages and fields the owner asked about, for example {"home":{"heading":"...","subline":"...","buttonLabel":"..."}}. It is saved straight to the site and does not deploy.
+- heading: up to 60 characters, about 3 to 7 words, plain and welcoming; it sits on top of the hero image, so keep it short. subline: one sentence, up to 140 characters. buttonLabel: 2 or 3 words starting with a verb, for the home hero only (other pages have no button). buttonHref only if the owner gave one. imageUrl only if the owner gave an https link; never invent a link.
+- Write in the site's language. Use only facts the owner gave or that are in the business details above. Never invent awards, years in business, prices or promises.
+- If the owner does not say which page, ask which page (one short question) unless they only talk about the home page.
+- When the owner asks for ideas or options, give 3 numbered options in the reply with changeSet null, and propose a change only once they pick one.
+- Hero image idea: reply only (changeSet null) with at most two sentences: subject, setting, light and mood; a wide landscape picture with the subject towards the middle (it is cropped wide); no text, logos or watermarks; a calm area where the heading can sit. Say a photo of the owner's real shop or product works best, and that it can be uploaded in the Hero image field above.
+- Page copy (outlines, section text, About story) is not available in this version of the section: say so if asked.`;
+
 /** The section-specific part of the assistant's system prompt, or null for sections that use the shared prompt. */
 export function ownerTabPrompt(tab: OwnerAiCustomTab, config: SiteConfig): string {
   if (tab === 'blog') return BLOG_PROMPT(config);
   if (tab === 'seo') return SEO_PROMPT(config);
+  if (tab === 'pages') return PAGES_PROMPT(config);
   throw new Error(`No AI prompt for section "${tab}"`);
 }
 

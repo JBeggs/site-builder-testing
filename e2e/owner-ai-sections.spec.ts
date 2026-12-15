@@ -120,6 +120,59 @@ for (const vp of [
       await expectNoHorizontalOverflow(page);
     });
 
+    test('Heroes: own wording and buttons, current heroes in the prompt, hero preview saves without deploying', async ({ page }) => {
+      await openEditor(page, 'Pages and heroes');
+      await expect(page.getByText('AI for page heroes:')).toBeVisible();
+      for (const label of ['Hero heading + subline', 'Button text ideas', 'Hero image idea', 'Shorter hero text']) {
+        await expect(page.getByRole('button', { name: label, exact: true })).toBeVisible();
+      }
+      await expect(page.getByText('Refresh home welcome')).toHaveCount(0);
+      const box = page.getByPlaceholder(/Ask about a hero/);
+      await page.getByRole('button', { name: 'Hero heading + subline', exact: true }).click();
+      await expect(box).toHaveValue('Write a hero heading and subline for my ');
+
+      await send(page, /Ask about a hero/, 'Prompt check');
+      const log = page.getByTestId('owner-assistant-log');
+      await expect(log).toContainText('blogSection=false productRules=false seoSection=false pagesSection=true');
+      await send(page, /Ask about a hero/, 'Hero audit check');
+      await expect(log).toContainText('home: heading');
+
+      await page.getByRole('button', { name: 'Hero image idea', exact: true }).click();
+      await expect(log).toContainText('calm space on the left');
+      await expect(page.getByText('Preview —')).toHaveCount(0);
+
+      await send(page, /Ask about a hero/, 'Write a hero heading and subline for my home page');
+      await expect(page.getByText('Preview — Update the home hero')).toBeVisible({ timeout: 30_000 });
+      const preview = page.getByTestId('owner-hero-preview-home');
+      await expect(preview).toContainText('Fresh bread, baked at dawn');
+      await expect(preview).toContainText('Shop bread');
+      await expect(page.getByText('Nothing is deployed.')).toBeVisible();
+      await expect(page.locator('pre')).toHaveCount(0);
+      await expect(page.getByRole('button', { name: 'Apply & deploy' })).toHaveCount(0);
+      await expectNoHorizontalOverflow(page);
+
+      // The page reloads right after Apply, so read the answer inside the route.
+      let status = 0;
+      let body: { success?: boolean; configVersion?: number } = {};
+      await page.route('**/api/owner/apply', async (route) => {
+        const response = await route.fetch();
+        status = response.status();
+        body = (await response.json()) as typeof body;
+        await route.fulfill({ response });
+      });
+      await page.getByRole('button', { name: 'Apply', exact: true }).click();
+      await expect(page.getByRole('heading', { name: 'AI site editor' }).first()).toBeVisible({ timeout: 30_000 });
+      await expect.poll(() => status).toBe(200);
+      expect(body.success).toBe(true);
+      expect(body.configVersion).toBeUndefined();
+
+      // The page reloads; the hero fields now hold the saved text.
+      await expect(page.getByRole('heading', { name: 'AI site editor' }).first()).toBeVisible({ timeout: 30_000 });
+      await page.getByRole('button', { name: 'Pages and heroes', exact: true }).click();
+      await expect(page.getByLabel('Heading', { exact: true })).toHaveValue('Fresh bread, baked at dawn', { timeout: 30_000 });
+      await expect(page.getByLabel('Button label (optional)')).toHaveValue('Shop bread');
+    });
+
     test('Brand keeps the shared AI wording', async ({ page }) => {
       await openEditor(page, 'Brand');
       await expect(page.getByPlaceholder('Ask AI about brand…')).toBeVisible();

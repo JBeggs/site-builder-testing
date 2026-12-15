@@ -19,9 +19,30 @@ export function articleDraftText(html: string): string {
     .trim();
 }
 
+/** True when applying the change set builds and deploys the site. Hero text alone is saved straight to the settings. */
+export function changeSetDeploys(changeSet: OwnerChangeSet): boolean {
+  const others = Object.entries(changeSet).filter(([key]) => key !== 'summary' && key !== 'pageHeroes');
+  return !changeSet.pageHeroes || others.some(([, v]) => v !== undefined);
+}
+
+function onlyHeroes(changeSet: OwnerChangeSet): boolean {
+  return Boolean(changeSet.pageHeroes) && !changeSetDeploys(changeSet);
+}
+
 function onlyArticles(changeSet: OwnerChangeSet): boolean {
   const others = Object.entries(changeSet).filter(([key]) => key !== 'summary' && key !== 'articles');
   return Boolean(changeSet.articles?.length) && others.every(([, v]) => v === undefined);
+}
+
+function HeroField({ label, value }: { label: string; value: string }) {
+  return (
+    <div>
+      <dt className="font-medium text-[var(--foreground)]">{label}</dt>
+      <dd className="break-words text-[var(--foreground)]">
+        {value} {label === 'Heading' || label === 'Subline' ? <span className="whitespace-nowrap text-[var(--muted)]">({value.length} characters)</span> : null}
+      </dd>
+    </div>
+  );
 }
 
 function ArticlePreview({
@@ -86,6 +107,25 @@ export function OwnerChangeSetPreview({
   changeSet: OwnerChangeSet;
   onChange: (next: OwnerChangeSet) => void;
 }) {
+  if (onlyHeroes(changeSet)) {
+    return (
+      <div className="mt-3 space-y-3">
+        {Object.entries(changeSet.pageHeroes ?? {}).map(([page, hero]) => (
+          <div key={page} data-testid={`owner-hero-preview-${page}`} className="rounded-lg border border-[var(--border)] bg-[var(--surface)] p-4">
+            <p className="text-xs font-semibold uppercase text-[var(--muted)]">{page} page hero</p>
+            <dl className="mt-2 space-y-2 text-sm">
+              {hero.heading ? <HeroField label="Heading" value={hero.heading} /> : null}
+              {hero.subline ? <HeroField label="Subline" value={hero.subline} /> : null}
+              {hero.buttonLabel ? <HeroField label="Button label" value={hero.buttonLabel} /> : null}
+              {hero.buttonHref ? <HeroField label="Button link" value={hero.buttonHref} /> : null}
+              {hero.imageUrl ? <HeroField label="Hero image" value={hero.imageUrl} /> : null}
+            </dl>
+          </div>
+        ))}
+        <p className="text-xs text-[var(--muted)]">Saved straight to your site when you apply. Nothing is deployed.</p>
+      </div>
+    );
+  }
   if (!onlyArticles(changeSet)) {
     return (
       <pre className="mt-2 max-h-40 overflow-auto text-xs text-amber-950 dark:text-amber-50">

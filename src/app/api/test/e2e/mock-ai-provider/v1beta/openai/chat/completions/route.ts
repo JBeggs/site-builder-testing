@@ -18,7 +18,7 @@ function ownerAssistantCannedAnswer(lastUser: string, system: string): string | 
   // Which section's prompt did the editor send? Lets a test prove the Blog section does not get the product prompt.
   if (/prompt check/i.test(text)) {
     return JSON.stringify({
-      reply: `Prompt check: blogSection=${/Blog section/.test(system)} productRules=${/Product rules/.test(system)} seoSection=${/SEO section/.test(system)}`,
+      reply: `Prompt check: blogSection=${/Blog section/.test(system)} productRules=${/Product rules/.test(system)} seoSection=${/SEO section/.test(system)} pagesSection=${/Pages and heroes section/.test(system)}`,
       changeSet: null,
     });
   }
@@ -29,6 +29,22 @@ function ownerAssistantCannedAnswer(lastUser: string, system: string): string | 
       reply: `SEO audit: ${audit.slice(0, 700)}`,
       changeSet: null,
     });
+  }
+  if (/hero audit check/i.test(text)) {
+    const heroes = system.split('Current heroes')[1] ?? '';
+    return JSON.stringify({ reply: `Heroes: ${heroes.slice(0, 500)}`, changeSet: null });
+  }
+  if (/hero heading and subline for my home/i.test(text)) {
+    return JSON.stringify({
+      reply: 'Here is a warmer home hero.',
+      changeSet: {
+        summary: 'Update the home hero',
+        pageHeroes: { home: { heading: 'Fresh bread, baked at dawn', subline: 'Warm loaves and pastries from our oven to your table.', buttonLabel: 'Shop bread' } },
+      },
+    });
+  }
+  if (/hero image/i.test(text)) {
+    return JSON.stringify({ reply: 'A wide photo of loaves on a wooden counter in soft morning light, with calm space on the left.', changeSet: null });
   }
   if (/check my seo/i.test(text)) {
     return JSON.stringify({ reply: 'Your Home title is missing. Suggested: Sunrise Bakery | Fresh bread (28)', changeSet: null });

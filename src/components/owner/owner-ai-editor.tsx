@@ -11,7 +11,7 @@ import type { OwnerChangeSet } from '@/lib/server/owner-change-schema';
 import { ownerEditorAiProfile } from '@/lib/owner/owner-editor-ai-profile';
 import { type OwnerEditorTabId } from '@/lib/owner/owner-editor-tabs';
 import { OWNER_EDITOR_TABS } from '@/lib/owner/owner-editor-tabs';
-import { OwnerChangeSetPreview } from '@/components/owner/owner-change-preview';
+import { OwnerChangeSetPreview, changeSetDeploys } from '@/components/owner/owner-change-preview';
 import {
   isOwnerSessionExpiredError,
   ownerAuthHeaders,
@@ -200,6 +200,11 @@ export function OwnerAiEditor({
       if (changeSetSavesProduct(changeSet)) {
         window.sessionStorage.setItem(OWNER_PRODUCT_SEO_FOLLOWUP_KEY, '1');
       }
+      if (data.configVersion === undefined) {
+        // Saved straight to the site's settings: nothing was deployed, so there is no deploy to wait for.
+        window.location.reload();
+        return;
+      }
       const version = data.configVersion;
       for (let i = 0; i < 40; i += 1) {
         const v = await fetch(`/api/site-version?version=${version}`);
@@ -368,7 +373,7 @@ export function OwnerAiEditor({
               <OwnerChangeSetPreview changeSet={changeSet} onChange={setChangeSet} />
               <div className="mt-3 flex gap-2">
                 <Button onClick={apply} disabled={deploying}>
-                  {deploying ? 'Deploying…' : 'Apply & deploy'}
+                  {changeSetDeploys(changeSet) ? (deploying ? 'Deploying…' : 'Apply & deploy') : deploying ? 'Saving…' : 'Apply'}
                 </Button>
                 <Button variant="outline" onClick={() => setChangeSet(null)}>
                   Cancel

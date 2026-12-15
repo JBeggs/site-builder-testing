@@ -41,6 +41,22 @@ export const ownerProductChangeSchema = z.discriminatedUnion('action', [
   }),
 ]);
 
+/** Pages that have a hero (banner heading and subline) in the editor. */
+export const OWNER_HERO_PAGE_IDS = ['home', 'shop', 'about', 'contact', 'faq', 'shipping', 'returns', 'privacy', 'terms', 'blog'] as const;
+
+const ownerPageHeroSchema = z
+  .object({
+    heading: z.string().trim().min(1).max(120).optional(),
+    subline: z.string().trim().min(1).max(300).optional(),
+    /** Only the home hero has a button. */
+    buttonLabel: z.string().trim().min(1).max(40).optional(),
+    /** A path on the site or an https link the owner gave. */
+    buttonHref: z.string().trim().regex(/^(\/[^\s]*|https:\/\/[^\s]+)$/).optional(),
+    /** An https image link the owner gave. */
+    imageUrl: z.string().trim().url().startsWith('https://').optional(),
+  })
+  .refine((h) => Object.values(h).some((v) => v !== undefined), { message: 'A hero change needs at least one field' });
+
 export const ownerChangeSetSchema = z.object({
   summary: z.string().max(500),
   siteConfig: z
@@ -63,6 +79,8 @@ export const ownerChangeSetSchema = z.object({
       email: z.string().email().optional(),
     })
     .optional(),
+  /** Page hero text (heading, subline, button). Saved straight to the site's settings: no deploy. */
+  pageHeroes: z.partialRecord(z.enum(OWNER_HERO_PAGE_IDS), ownerPageHeroSchema).optional(),
   products: z.array(ownerProductChangeSchema).optional(),
   articles: z
     .array(

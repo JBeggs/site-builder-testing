@@ -16,7 +16,7 @@ export type OwnerEditorAiProfile = {
 };
 
 /** Sections whose AI section has its own prompt, chips and wording. */
-export const OWNER_AI_CUSTOM_TABS = ['blog', 'seo'] as const;
+export const OWNER_AI_CUSTOM_TABS = ['blog', 'seo', 'pages'] as const;
 export type OwnerAiCustomTab = (typeof OWNER_AI_CUSTOM_TABS)[number];
 
 export function ownerTabHasCustomAi(tab: OwnerEditorTabId | string | undefined): tab is OwnerAiCustomTab {
@@ -53,6 +53,20 @@ const CUSTOM: Record<OwnerAiCustomTab, OwnerEditorAiProfile> = {
       { label: 'Page title + description', text: 'Write a meta title and meta description for my ', mode: 'prefill' },
       { label: 'Keyword ideas', text: 'Suggest keywords people might search for to find my business.', mode: 'send' },
       { label: 'Social share text', text: 'Write the text for when my home page is shared on social media (a title and a one-line description).', mode: 'send' },
+    ],
+  },
+  pages: {
+    intro:
+      'AI for page heroes: it writes the heading, subline and button text for a page\'s hero banner, and ideas for the hero image. Hero text you apply here is saved straight to your site; it does not deploy.',
+    emptyHint:
+      'Ask for a hero heading and subline for a page, button text for the home hero, or an idea for a hero image. I use your business name, tagline and your site language.',
+    placeholder: 'Ask about a hero, e.g. "a warmer heading for my home page"…',
+    optionsHint: 'Pick a button above, or tell me which page\'s hero to write.',
+    chips: [
+      { label: 'Hero heading + subline', text: 'Write a hero heading and subline for my ', mode: 'prefill' },
+      { label: 'Button text ideas', text: 'Give me 5 short button label ideas for my home page hero.', mode: 'send' },
+      { label: 'Hero image idea', text: 'Describe a hero image that would suit my business, as a short prompt I can give a photographer or an image tool.', mode: 'send' },
+      { label: 'Shorter hero text', text: 'Make my home page hero shorter and clearer. Keep the meaning.', mode: 'send' },
     ],
   },
 };

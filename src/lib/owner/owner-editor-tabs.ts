@@ -28,10 +28,7 @@ export const OWNER_EDITOR_QUICK_BY_TAB: Record<OwnerEditorTabId, OwnerEditorQuic
     { label: 'Modern layout', message: 'Switch layout to modern' },
     { label: 'Minimal layout', message: 'Switch layout to minimal' },
   ],
-  pages: [
-    { label: 'Refresh home welcome', message: 'Set hero subtitle to: Fresh quality you can trust.' },
-    { label: 'Update about story', message: 'Update about: We are a friendly neighbourhood business serving our community.' },
-  ],
+  pages: [],
   products: [{ label: 'Add sample product', message: 'Add product: Sample item, Great starter product, 99' }],
   // Sections with their own AI profile take their buttons from owner-editor-ai-profile.ts.
   blog: [],

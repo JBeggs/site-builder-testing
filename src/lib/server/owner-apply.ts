@@ -1,4 +1,5 @@
 import { loadBakedSiteConfigFromDisk } from './load-site-config';
+import { loadOwnerOverlayFromBackend, saveOwnerOverlayToBackend } from './backend-site-settings';
 import { commitSiteConfigToRepo } from './site-publish';
 import {
   serverCreateArticle,
@@ -17,9 +18,25 @@ export async function applyOwnerChangeSet(params: {
   changeSet: OwnerChangeSet;
   accessToken: string;
   companyId: string;
-}): Promise<{ configVersion: number; commitSha: string }> {
+}): Promise<{ configVersion: number; commitSha: string } | { configVersion?: undefined; commitSha?: undefined }> {
   const existing = await loadBakedSiteConfigFromDisk();
   if (!existing) throw new Error('Site is not configured');
+
+  if (params.changeSet.pageHeroes) {
+    const previous = (await loadOwnerOverlayFromBackend(params.companyId, params.accessToken)) || {};
+    const pageHeroes = { ...previous.pageHeroes };
+    for (const [page, fields] of Object.entries(params.changeSet.pageHeroes)) {
+      pageHeroes[page] = { ...pageHeroes[page], ...fields };
+    }
+    await saveOwnerOverlayToBackend({
+      accessToken: params.accessToken,
+      companyId: params.companyId,
+      overlay: { ...previous, pageHeroes },
+    });
+    // Hero text is read from the saved settings at request time: when that is the only change there is nothing to deploy.
+    const { summary: _summary, pageHeroes: _heroes, ...others } = params.changeSet;
+    if (Object.values(others).every((v) => v === undefined)) return {};
+  }
 
   let company = await serverGetCompany(params.accessToken, params.companyId);
 
