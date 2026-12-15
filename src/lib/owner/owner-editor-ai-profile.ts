@@ -16,7 +16,7 @@ export type OwnerEditorAiProfile = {
 };
 
 /** Sections whose AI section has its own prompt, chips and wording. */
-export const OWNER_AI_CUSTOM_TABS = ['blog'] as const;
+export const OWNER_AI_CUSTOM_TABS = ['blog', 'seo'] as const;
 export type OwnerAiCustomTab = (typeof OWNER_AI_CUSTOM_TABS)[number];
 
 export function ownerTabHasCustomAi(tab: OwnerEditorTabId | string | undefined): tab is OwnerAiCustomTab {
@@ -38,6 +38,21 @@ const CUSTOM: Record<OwnerAiCustomTab, OwnerEditorAiProfile> = {
       { label: 'Suggest tags', text: 'Suggest tags for this post: ', mode: 'prefill' },
       { label: 'Cover image idea', text: 'Suggest a cover image for a blog post about ', mode: 'prefill' },
       { label: 'Welcome post', text: 'Add blog post: Welcome: Thanks for visiting our new site!', mode: 'send' },
+    ],
+  },
+  seo: {
+    intro:
+      'AI for SEO: it checks your current titles and descriptions, and suggests better ones within search-result length limits. Suggestions are text to copy into the SEO fields above; nothing here changes your site.',
+    emptyHint:
+      'Ask me to check your SEO, or pick a page to write a title and description for. I will say which fields are missing, too short or too long.',
+    placeholder: 'Ask about SEO, e.g. "write a meta description for my shop page"…',
+    optionsHint: 'Copy a suggestion into the SEO fields above, then save.',
+    chips: [
+      { label: 'Check my SEO', text: 'Check my SEO and tell me which fields are missing or weak.', mode: 'send' },
+      { label: 'Home title + description', text: 'Write a meta title and meta description for my home page.', mode: 'send' },
+      { label: 'Page title + description', text: 'Write a meta title and meta description for my ', mode: 'prefill' },
+      { label: 'Keyword ideas', text: 'Suggest keywords people might search for to find my business.', mode: 'send' },
+      { label: 'Social share text', text: 'Write the text for when my home page is shared on social media (a title and a one-line description).', mode: 'send' },
     ],
   },
 };

@@ -92,6 +92,34 @@ for (const vp of [
       expect(sent.changeSet.articles[0]).toMatchObject({ status: 'published', tags: ['honey', 'spring'], title: 'Spring honey is here' });
     });
 
+    test('SEO: own wording and buttons, audit in the prompt, suggestions only (nothing to apply)', async ({ page }) => {
+      await openEditor(page, 'SEO');
+      await expect(page.getByText('AI for SEO:')).toBeVisible();
+      await expect(page.getByText('Ask me to check your SEO')).toBeVisible();
+      for (const label of ['Check my SEO', 'Home title + description', 'Page title + description', 'Keyword ideas', 'Social share text']) {
+        await expect(page.getByRole('button', { name: label, exact: true })).toBeVisible();
+      }
+      await expect(page.getByText('AI for blog posts:')).toHaveCount(0);
+
+      const box = page.getByPlaceholder(/Ask about SEO/);
+      await page.getByRole('button', { name: 'Page title + description', exact: true }).click();
+      await expect(box).toHaveValue('Write a meta title and meta description for my ');
+
+      await send(page, /Ask about SEO/, 'Prompt check');
+      const log = page.getByTestId('owner-assistant-log');
+      await expect(log).toContainText('blogSection=false productRules=false seoSection=true');
+      await send(page, /Ask about SEO/, 'SEO audit check');
+      // The audit in the prompt comes from the saved settings (the fixture has no SEO text yet).
+      await expect(log).toContainText('Home page: title none; description none');
+
+      await page.getByRole('button', { name: 'Check my SEO', exact: true }).click();
+      await expect(log).toContainText('Your Home title is missing');
+      await expect(log).toContainText('Copy a suggestion into the SEO fields above, then save.');
+      await expect(page.getByText('Preview —')).toHaveCount(0);
+      await expect(page.getByRole('button', { name: 'Apply & deploy' })).toHaveCount(0);
+      await expectNoHorizontalOverflow(page);
+    });
+
     test('Brand keeps the shared AI wording', async ({ page }) => {
       await openEditor(page, 'Brand');
       await expect(page.getByPlaceholder('Ask AI about brand…')).toBeVisible();

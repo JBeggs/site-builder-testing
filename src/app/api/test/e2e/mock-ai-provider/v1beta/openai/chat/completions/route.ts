@@ -18,9 +18,20 @@ function ownerAssistantCannedAnswer(lastUser: string, system: string): string | 
   // Which section's prompt did the editor send? Lets a test prove the Blog section does not get the product prompt.
   if (/prompt check/i.test(text)) {
     return JSON.stringify({
-      reply: `Prompt check: blogSection=${/Blog section/.test(system)} productRules=${/Product rules/.test(system)}`,
+      reply: `Prompt check: blogSection=${/Blog section/.test(system)} productRules=${/Product rules/.test(system)} seoSection=${/SEO section/.test(system)}`,
       changeSet: null,
     });
+  }
+  if (/seo audit check/i.test(text)) {
+    // Echo the audit the app put in the prompt, so a test can see it came from the saved settings.
+    const audit = system.split('SEO audit')[1] ?? '';
+    return JSON.stringify({
+      reply: `SEO audit: ${audit.slice(0, 700)}`,
+      changeSet: null,
+    });
+  }
+  if (/check my seo/i.test(text)) {
+    return JSON.stringify({ reply: 'Your Home title is missing. Suggested: Sunrise Bakery | Fresh bread (28)', changeSet: null });
   }
   if (/blog post about spring honey/i.test(text)) {
     return JSON.stringify({
