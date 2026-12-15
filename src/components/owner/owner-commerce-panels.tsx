@@ -517,8 +517,6 @@ export function OwnerSettingsPanel() {
               }
             >
               <option value="none">Disabled</option>
-              <option value="brevo">Brevo (free tier)</option>
-              <option value="mailchimp">Mailchimp (free tier)</option>
               <option value="backend">3pillars backend (when available)</option>
             </select>
           </label>

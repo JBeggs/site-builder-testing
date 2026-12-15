@@ -113,7 +113,7 @@ export const FEATURE_CONSENT_CATALOG: FeatureConsentMeta[] = [
       'Visitors can leave their email in your footer to join your mailing list.',
     onboardingPlanNote: 'Included on every plan (opt-in at setup).',
     setupHint: {
-      text: 'Pick Brevo, Mailchimp, or backend under Integrations; new sign-ups also land in your Leads inbox when we capture them.',
+      text: 'Pick the 3pillars backend under Integrations; new sign-ups also land in your Leads inbox when we capture them.',
       ownerHref: OWNER_FEATURE_CONSENT_LINKS.settingsIntegrations,
       ownerLinkLabel: 'Integrations',
     },

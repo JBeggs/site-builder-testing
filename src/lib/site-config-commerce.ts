@@ -34,9 +34,23 @@ export const analyticsSettingsSchema = z.object({
     .optional(),
 });
 
+/** Providers the site builder used to offer. They are gone; a saved config that still names one is read as 'none' (the signup stays off until the owner picks 'backend'). */
+export const LEGACY_NEWSLETTER_PROVIDERS = ['brevo', 'mailchimp'] as const;
+
+export function isLegacyNewsletterProvider(value: unknown): boolean {
+  return (LEGACY_NEWSLETTER_PROVIDERS as readonly unknown[]).includes(value);
+}
+
+export const newsletterProviderSchema = z.enum(['none', 'backend'], {
+  error: 'Newsletter provider must be "none" or "backend".',
+});
+
 export const integrationsSettingsSchema = z.object({
   calcomUrl: z.string().max(500).optional(),
-  newsletterProvider: z.enum(['none', 'brevo', 'mailchimp', 'backend']).default('none'),
+  newsletterProvider: z.preprocess(
+    (v) => (isLegacyNewsletterProvider(v) ? 'none' : v),
+    newsletterProviderSchema.default('none')
+  ),
 });
 
 export type CommerceSettings = z.infer<typeof commerceSettingsSchema>;

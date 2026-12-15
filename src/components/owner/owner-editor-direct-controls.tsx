@@ -592,8 +592,6 @@ export function OwnerEditorDirectControls({
               }
             >
               <option value="none">Disabled</option>
-              <option value="brevo">Brevo</option>
-              <option value="mailchimp">Mailchimp</option>
               <option value="backend">3pillars backend</option>
             </select>
           </label>

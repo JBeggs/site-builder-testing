@@ -61,7 +61,6 @@ Set these on the **one** Vercel project Jody links to this repo:
 | `PAYFAST_*` | No | Dormant when `PAYFAST_GATEWAY_ENABLED` is false (UI is Yoco-only) |
 | `RESEND_API_KEY` | No | Optional contact lead email (free tier) |
 | `NEXT_PUBLIC_GA_ID` | No | Google Analytics |
-| `BREVO_*` / `MAILCHIMP_*` | No | Newsletter providers (owner picks in `/owner`) |
 | `ADMIN_EMAILS` | No | Comma-separated platform staff emails allowed to use **Request a change** (`/platform/change-requests`). If unset or empty, the feature is disabled for everyone (API returns 404). Matching is case-insensitive. |
 | `CURSOR_API_KEY` | No | Server-only Cursor Cloud Agents API key for onboarding logo/banner agents (default) and platform **Request a change** (never expose to the browser) |
 | `CURSOR_MODEL_ID` | No | Cloud agent model for brand images (default `composer-2.5`, same family as Riverside Herald when `CURSOR_MODEL_ID` is set there) |

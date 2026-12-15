@@ -82,10 +82,10 @@ export const OWNER_QUICK_ACTIONS: OwnerQuickAction[] = [
     message: 'Set Cal.com booking embed URL on the contact page',
   },
   {
-    id: 'newsletter-brevo',
+    id: 'newsletter-backend',
     label: 'Newsletter',
     description: 'Footer signup',
-    message: 'Enable newsletter signup with Brevo provider',
+    message: 'Enable newsletter signup with the 3pillars backend',
   },
 ];
 

@@ -37,7 +37,7 @@ Orders created while authenticated should set `Order.customer` to the user (send
 ## Required backend changes (not faked)
 
 1. **Newsletter public subscribe**  
-   - `massmail` is admin/CRM oriented. Add e.g. `POST /api/v1/newsletter/public/<slug>/subscribe/` storing opt-ins per company (or Brevo sync server-side).
+   - `massmail` is admin/CRM oriented. Add e.g. `POST /api/v1/newsletter/public/<slug>/subscribe/` storing opt-ins per company.
 
 ## Site-builder flags
 
@@ -48,7 +48,6 @@ Orders created while authenticated should set `Order.customer` to the user (send
 | `YOCO_*` | Prefer backend integration settings; optional direct env on backend |
 | `RESEND_API_KEY` | Optional lead email notifications |
 | `NEXT_PUBLIC_GA_ID` | Google Analytics |
-| `BREVO_*` / `MAILCHIMP_*` | Free-tier newsletter providers |
 | `NEXT_PUBLIC_SITE_URL` | Canonical URLs (sitemap, PayFast return URLs) |
 
 ## AI allowances & credits

@@ -41,7 +41,7 @@ export const OWNER_EDITOR_QUICK_BY_TAB: Record<OwnerEditorTabId, OwnerEditorQuic
   ],
   extras: [
     { label: 'Cal.com booking', message: 'Set Cal.com booking embed URL on the contact page' },
-    { label: 'Newsletter signup', message: 'Enable newsletter signup with Brevo provider' },
+    { label: 'Newsletter signup', message: 'Enable newsletter signup with the 3pillars backend' },
   ],
 };
 

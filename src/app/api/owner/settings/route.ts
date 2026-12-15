@@ -26,6 +26,8 @@ import {
   mergeCommerceSettings,
   mergeIntegrationsSettings,
   mergeSeoSettings,
+  isLegacyNewsletterProvider,
+  newsletterProviderSchema,
 } from '@/lib/site-config-commerce';
 
 export async function GET() {
@@ -82,6 +84,17 @@ export async function PATCH(request: Request) {
         { error: 'Google Analytics ID must look like G-XXXXXXXXXX.' },
         { status: 400 }
       );
+    }
+
+    const requestedProvider = body.integrations?.newsletterProvider;
+    if (requestedProvider !== undefined) {
+      const parsedProvider = newsletterProviderSchema.safeParse(requestedProvider);
+      if (!parsedProvider.success) {
+        const message = isLegacyNewsletterProvider(requestedProvider)
+          ? 'Brevo and Mailchimp are no longer supported. Choose "Disabled" or "3pillars backend" for the newsletter.'
+          : parsedProvider.error.issues[0].message;
+        return NextResponse.json({ error: message }, { status: 400 });
+      }
     }
 
     const companyIdHeader = request.headers.get('x-company-id');
